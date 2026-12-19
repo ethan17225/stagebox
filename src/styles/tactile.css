@@ -1,0 +1,313 @@
+/* Tactile Studio Tabletop Utilities */
+
+.tactile-btn {
+  --btn-bg: var(--surface-card);
+  --btn-fg: var(--ink-primary);
+  --btn-shadow: var(--ink-shadow);
+  --btn-depth: 6px;
+  --btn-border: var(--ink-primary);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  border: 2.5px solid var(--btn-border);
+  border-radius: var(--radius-btn);
+  background-color: var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--font-body);
+  font-weight: 700;
+  line-height: 1.1;
+  box-shadow: 0 var(--btn-depth) 0 var(--btn-shadow);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    filter 140ms ease;
+}
+
+.tactile-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  filter: brightness(1.03);
+}
+
+.tactile-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(4px) scale(0.98);
+  box-shadow: 0 2px 0 var(--btn-shadow);
+}
+
+.tactile-btn:disabled,
+.tactile-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: translateY(2px);
+  box-shadow: 0 3px 0 var(--btn-shadow);
+}
+
+.tactile-btn-sm {
+  --btn-depth: 4px;
+  min-height: 36px;
+  border-radius: 12px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.875rem;
+}
+
+.tactile-btn-sm:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(3px) scale(0.98);
+  box-shadow: 0 1px 0 var(--btn-shadow);
+}
+
+.tactile-card {
+  border: 2.5px solid var(--ink-primary);
+  border-radius: var(--radius-card);
+  background-color: var(--surface-card);
+  box-shadow: 0 8px 0 var(--ink-shadow);
+}
+
+.tactile-card-soft {
+  border: 2.5px solid var(--ink-primary);
+  border-radius: var(--radius-card);
+  background-color: var(--surface-card);
+  box-shadow: 0 5px 0 rgba(27, 26, 36, 0.14);
+}
+
+.tactile-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 2px solid var(--ink-primary);
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-card);
+  box-shadow: 0 3px 0 var(--ink-shadow);
+  font-weight: 700;
+}
+
+.tactile-input {
+  width: 100%;
+  border: 2.5px solid var(--ink-primary);
+  border-radius: 14px;
+  background-color: var(--surface-card);
+  color: var(--ink-primary);
+  font-family: var(--font-body);
+  font-weight: 600;
+  padding: 0.65rem 0.85rem;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.tactile-input:focus-visible {
+  outline: 3px solid var(--accent-alpha);
+  outline-offset: 2px;
+}
+
+/* Accessible Focus Ring */
+:where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent-alpha);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  :where(a:any-link, button, input, select, textarea):focus-visible {
+    outline: 3px solid Highlight;
+  }
+}
+
+/* Native <dialog> Modal Hygiene (Modern Web Guidance) */
+dialog.stagebox-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-primary);
+  max-width: min(94vw, 680px);
+  max-height: min(90dvh, 860px);
+  width: 100%;
+  overflow: visible;
+}
+
+dialog.stagebox-dialog.stagebox-dialog-wide {
+  max-width: min(95vw, 840px);
+}
+
+dialog.stagebox-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.stagebox-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.stagebox-dialog::backdrop {
+  background: rgba(24, 25, 36, 0.66);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Keep modal animations compositor-only and reduced-motion respectful */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.stagebox-dialog[open] .stagebox-dialog-surface {
+    animation: stagebox-sheet-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  dialog.stagebox-dialog[open]::backdrop {
+    animation: stagebox-fade-in 180ms ease-out;
+  }
+}
+
+@keyframes stagebox-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stagebox-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Visually Hidden Utility */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Safe-Area Helpers */
+.pt-safe {
+  padding-top: max(0.75rem, var(--safe-top));
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, var(--safe-bottom));
+}
+
+.px-safe {
+  padding-left: max(0.75rem, var(--safe-left));
+  padding-right: max(0.75rem, var(--safe-right));
+}
+
+/* Active Card Touch Containment */
+.swipe-stage {
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Final-10s Urgency Pulse (WCAG-safe: 1Hz for 10..6s, 2Hz for 5..1s, never > 3Hz) */
+.urgency-vignette {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  box-shadow: inset 0 0 0 6px rgba(240, 68, 56, 0.55);
+  background: radial-gradient(
+    ellipse at center,
+    transparent 48%,
+    rgba(240, 68, 56, 0.24) 100%
+  );
+  opacity: 0;
+}
+
+.urgency-vignette.is-urgent {
+  opacity: 0.9;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stagebox-urgency-pulse 1000ms ease-in-out infinite;
+  }
+}
+
+.urgency-vignette.is-critical {
+  opacity: 1;
+  box-shadow: inset 0 0 0 8px rgba(240, 68, 56, 0.85);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stagebox-urgency-pulse 500ms ease-in-out infinite;
+  }
+}
+
+@keyframes stagebox-urgency-pulse {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.timer-shake {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stagebox-timer-jitter 500ms ease-in-out infinite;
+  }
+}
+
+@keyframes stagebox-timer-jitter {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+.pass-disabled-shake {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stagebox-shake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+}
+
+@keyframes stagebox-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+/* Data-attribute override when user sets reduced motion inside app */
+:root[data-reduced-motion="reduce"] .urgency-vignette.is-urgent,
+:root[data-reduced-motion="reduce"] .urgency-vignette.is-critical,
+:root[data-reduced-motion="reduce"] .timer-shake,
+:root[data-reduced-motion="reduce"] .pass-disabled-shake {
+  animation: none !important;
+}
+
+/* Subtle halftone studio dots texture for Play Hub backdrop fallback */
+.studio-dots {
+  background-image: radial-gradient(rgba(27, 26, 36, 0.07) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
+
+/* Scrollbar polish inside sheets */
+.stagebox-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(27, 26, 36, 0.25) transparent;
+}
