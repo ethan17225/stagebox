@@ -21,6 +21,16 @@ export default defineConfig({
     port: 4173,
     strictPort: false,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-3d': ['three', '@react-three/fiber', '@react-three/drei'],
+          'vendor-motion': ['motion', 'framer-motion'],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

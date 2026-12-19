@@ -100,7 +100,7 @@ export function PodiumScene({
     const target3Y = showThird && podiumBeat >= 1 ? 0 : -2.6;
     const target2Y = secondTeam && podiumBeat >= 2 ? 0 : -3.0;
     const target1Y = firstGroup.length > 0 && podiumBeat >= 4 ? 0 : -3.8;
-    const targetTrophyY = podiumBeat >= 4 ? 2.55 : 6.4;
+    const targetTrophyY = podiumBeat >= 4 ? (isCoChampions ? 2.55 : 2.45) : 6.4;
 
     if (ped3Ref.current) {
       ped3Ref.current.position.y += (target3Y - ped3Ref.current.position.y) * rate;
@@ -133,7 +133,7 @@ export function PodiumScene({
     }
   });
 
-  const stageY = isMobile ? -1.45 : -1.55;
+  const stageY = isMobile ? -1.6 : -1.9;
 
   return (
     <group position={[0, stageY, 0]}>
@@ -168,23 +168,23 @@ export function PodiumScene({
       {/* 3rd Place Bronze Pedestal (hidden cleanly on 2-team matches) */}
       {showThird && thirdTeam && (
         <group ref={ped3Ref} position={[rightX, -2.6, 0.05]}>
-          <mesh position={[0, 0.52, 0]}>
-            <boxGeometry args={[1.28, 1.04, 1.24]} />
+          <mesh position={[0, 0.425, 0]}>
+            <boxGeometry args={[1.28, 0.85, 1.24]} />
             <meshStandardMaterial color={BRONZE} roughness={0.44} metalness={0.25} />
           </mesh>
-          <mesh position={[0, 1.07, 0]}>
+          <mesh position={[0, 0.89, 0]}>
             <boxGeometry args={[1.38, 0.08, 1.34]} />
             <meshStandardMaterial color="#FBF7EE" roughness={0.42} metalness={0.1} />
           </mesh>
-          <mesh position={[0, 1.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh position={[0, 0.94, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[1.1, 1.1]} />
             <meshBasicMaterial map={shadowTex ?? undefined} transparent opacity={0.6} depthWrite={false} />
           </mesh>
           <TeamTotem
             totemId={thirdTeam.totemId}
             colorHex={TEAM_COLORS[thirdTeam.colorId]?.hex ?? BRONZE}
-            position={[0, 1.12, 0]}
-            scale={0.88}
+            position={[0, 0.94, 0]}
+            scale={0.86}
             phaseOffset={1.2}
             reducedMotion={reducedMotion}
           />
@@ -194,23 +194,23 @@ export function PodiumScene({
       {/* 2nd Place Silver Pedestal */}
       {secondTeam && (
         <group ref={ped2Ref} position={[leftX, -3.0, 0.05]}>
-          <mesh position={[0, 0.78, 0]}>
-            <boxGeometry args={[1.34, 1.56, 1.28]} />
+          <mesh position={[0, 0.6, 0]}>
+            <boxGeometry args={[1.34, 1.2, 1.28]} />
             <meshStandardMaterial color={SILVER} roughness={0.4} metalness={0.28} />
           </mesh>
-          <mesh position={[0, 1.59, 0]}>
+          <mesh position={[0, 1.245, 0]}>
             <boxGeometry args={[1.44, 0.09, 1.38]} />
             <meshStandardMaterial color="#FBF7EE" roughness={0.42} metalness={0.1} />
           </mesh>
-          <mesh position={[0, 1.64, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh position={[0, 1.3, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[1.18, 1.18]} />
             <meshBasicMaterial map={shadowTex ?? undefined} transparent opacity={0.6} depthWrite={false} />
           </mesh>
           <TeamTotem
             totemId={secondTeam.totemId}
             colorHex={TEAM_COLORS[secondTeam.colorId]?.hex ?? SILVER}
-            position={[0, 1.64, 0]}
-            scale={0.96}
+            position={[0, 1.3, 0]}
+            scale={0.94}
             phaseOffset={0.6}
             reducedMotion={reducedMotion}
           />
@@ -219,11 +219,11 @@ export function PodiumScene({
 
       {/* 1st Place Gold Pedestal (widens automatically for Co-Champions!) */}
       <group ref={ped1Ref} position={[0, -3.8, 0.15]}>
-        <mesh position={[0, 1.12, 0]}>
-          <boxGeometry args={[goldWidth, 2.24, 1.38]} />
+        <mesh position={[0, 0.81, 0]}>
+          <boxGeometry args={[goldWidth, 1.62, 1.38]} />
           <meshStandardMaterial color={GOLD} roughness={0.34} metalness={0.36} />
         </mesh>
-        <mesh position={[0, 2.28, 0]}>
+        <mesh position={[0, 1.67, 0]}>
           <boxGeometry args={[goldWidth + 0.12, 0.1, 1.48]} />
           <meshStandardMaterial color="#FFF5CC" roughness={0.35} metalness={0.2} />
         </mesh>
@@ -232,27 +232,37 @@ export function PodiumScene({
           const count = firstGroup.length;
           const spacing = count >= 3 ? 0.92 : 1.04;
           const offsetX = count === 1 ? 0 : (idx - (count - 1) / 2) * spacing;
-          const totemScale = count >= 3 ? 0.78 : count === 2 ? 0.92 : 1.08;
+          const totemScale = count >= 3 ? 0.78 : count === 2 ? 0.9 : 1.04;
           return (
-            <TeamTotem
-              key={winner.teamId}
-              totemId={winner.totemId}
-              colorHex={TEAM_COLORS[winner.colorId]?.hex ?? GOLD}
-              position={[offsetX, 2.34, 0]}
-              scale={totemScale}
-              phaseOffset={idx * 0.45}
-              bounceAmplitude={0.13}
-              spinSpeed={0.9}
-              reducedMotion={reducedMotion}
-              showAccentGlow
-            />
+            <group key={winner.teamId} position={[offsetX, 1.72, 0]}>
+              <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <planeGeometry args={[1.05 * totemScale, 1.05 * totemScale]} />
+                <meshBasicMaterial
+                  map={shadowTex ?? undefined}
+                  transparent
+                  opacity={0.62}
+                  depthWrite={false}
+                />
+              </mesh>
+              <TeamTotem
+                totemId={winner.totemId}
+                colorHex={TEAM_COLORS[winner.colorId]?.hex ?? GOLD}
+                position={[0, 0.01, 0]}
+                scale={totemScale}
+                phaseOffset={idx * 0.45}
+                bounceAmplitude={0.11}
+                spinSpeed={0.9}
+                reducedMotion={reducedMotion}
+                showAccentGlow
+              />
+            </group>
           );
         })}
       </group>
 
       {/* Descending gleaming gold Championship Trophy */}
       <group ref={trophyGroupRef} position={[0, 6.4, 0.15]}>
-        <Trophy3D scale={isCoChampions ? 0.78 : 0.92} position={[0, 1.15, 0]} reducedMotion={reducedMotion} />
+        <Trophy3D scale={isCoChampions ? 0.68 : 0.85} position={[0, 0.55, 0]} reducedMotion={reducedMotion} />
       </group>
 
       {/* 250-piece GPU-light celebratory confetti burst (1 draw call!) */}

@@ -170,10 +170,10 @@ export function HubScene({
   });
 
   const tableRadius = ringRadius + 0.92;
-  const turntableY = isMobile ? -0.35 : -0.6;
+  const turntableY = isMobile ? 0.55 : -0.55;
 
   return (
-    <group position={[isMobile ? 0 : 1.05, turntableY, 0]}>
+    <group position={[isMobile ? 0 : 1.75, turntableY, 0]}>
       <group ref={turntableRef}>
         {/* Chunky matte cream studio turntable */}
         <mesh position={[0, -0.22, 0]}>

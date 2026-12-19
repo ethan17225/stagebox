@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import type { GameMode } from '@/types/game';
 import { WordCard3D } from '@/three/models/WordCard3D';
@@ -93,13 +92,10 @@ export function RoundScene({
 
   return (
     <group>
-      {/* Tactile studio plinth backing behind the word card */}
-      <RoundedBox args={[4.6, 3.05, 0.22]} radius={0.28} smoothness={2} position={[0, -0.05, -0.95]}>
-        <meshStandardMaterial color="#EFE8D8" roughness={0.55} metalness={0.04} />
-      </RoundedBox>
-
-      {/* Center interactive 3D word card */}
-      <WordCard3D accentColor={resolvedAccent} reducedMotion={reducedMotion} />
+      {/* Center interactive 3D word card subtly recessed behind crisp 2D swipe card */}
+      <group position={[0, -0.05, -0.4]} scale={0.76}>
+        <WordCard3D accentColor={resolvedAccent} reducedMotion={reducedMotion} />
+      </group>
 
       {/* 24-segment instanced countdown arc */}
       <CountdownRing3D reducedMotion={reducedMotion} />

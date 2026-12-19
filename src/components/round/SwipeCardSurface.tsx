@@ -13,6 +13,7 @@ export interface SwipeCardSurfaceProps {
   showVietnameseMeaning: boolean;
   passesRemaining: number | null;
   isLandscape?: boolean;
+  isPaused?: boolean;
   reducedMotion?: boolean;
   onSwipeCorrect: () => void;
   onSwipePass: () => void;
@@ -52,6 +53,7 @@ export function SwipeCardSurface({
   showVietnameseMeaning,
   passesRemaining,
   isLandscape = false,
+  isPaused = false,
   reducedMotion = false,
   onSwipeCorrect,
   onSwipePass,
@@ -181,7 +183,7 @@ export function SwipeCardSurface({
         transition={{ type: 'spring', stiffness: 420, damping: 28 }}
         className={`tactile-card relative flex w-full flex-col items-center justify-center overflow-hidden bg-[var(--surface-card)] text-center ${
           isLandscape
-            ? 'min-h-[190px] max-w-xl px-6 py-5'
+            ? 'min-h-[150px] max-h-[230px] max-w-xl px-5 py-4'
             : 'min-h-[260px] px-5 py-8 sm:min-h-[340px] sm:px-10 sm:py-12 lg:min-h-[390px]'
         }`}
         style={{
@@ -248,27 +250,44 @@ export function SwipeCardSurface({
           </span>
         </div>
 
-        {/* Fluid Living-Room Secret Word Typography */}
+        {/* Fluid Living-Room Secret Word Typography (masked while paused) */}
         <div className="flex flex-1 flex-col items-center justify-center gap-2 sm:gap-3">
-          <h2
-            className="font-display max-w-full break-words font-extrabold leading-[1.03] tracking-tight text-[var(--ink-primary)]"
-            style={{
-              fontSize: word ? getWordFontSize(word.text) : 'var(--text-secret-word-medium)',
-            }}
-            data-testid="secret-word-text"
-          >
-            {word ? word.text : 'Deck Ready'}
-          </h2>
+          {isPaused ? (
+            <>
+              <h2
+                className="font-display max-w-full font-extrabold leading-tight tracking-tight text-[var(--ink-muted)]"
+                style={{ fontSize: 'var(--text-secret-word-long)' }}
+                data-testid="secret-word-text"
+              >
+                Paused — Word Hidden
+              </h2>
+              <p className="text-sm font-bold text-[var(--ink-muted)]">
+                Resume when everyone is ready.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2
+                className="font-display max-w-full break-words font-extrabold leading-[1.03] tracking-tight text-[var(--ink-primary)]"
+                style={{
+                  fontSize: word ? getWordFontSize(word.text) : 'var(--text-secret-word-medium)',
+                }}
+                data-testid="secret-word-text"
+              >
+                {word ? word.text : 'Deck Ready'}
+              </h2>
 
-          {showVietnameseMeaning && word?.meaningVi && (
-            <p
-              lang="vi"
-              className="max-w-full font-semibold leading-snug text-[var(--ink-muted)]"
-              style={{ fontSize: 'var(--text-meaning-vi)' }}
-              data-testid="secret-word-vi"
-            >
-              {word.meaningVi}
-            </p>
+              {showVietnameseMeaning && word?.meaningVi && (
+                <p
+                  lang="vi"
+                  className="max-w-full font-semibold leading-snug text-[var(--ink-muted)]"
+                  style={{ fontSize: 'var(--text-meaning-vi)' }}
+                  data-testid="secret-word-vi"
+                >
+                  {word.meaningVi}
+                </p>
+              )}
+            </>
           )}
         </div>
       </motion.div>

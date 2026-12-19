@@ -45,10 +45,26 @@ export function useKeyboardShortcuts({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (isInteractiveTarget(e.target) || hasOpenModalDialog()) return;
-
       const key = e.key;
       const lower = key.toLowerCase();
+
+      // Allow P to resume directly from PauseModal (<dialog open>), where focus sits inside the dialog
+      if (phase === 'ROUND_PAUSED' && lower === 'p') {
+        const t = e.target;
+        const typing =
+          t instanceof HTMLElement &&
+          (t.tagName === 'INPUT' ||
+            t.tagName === 'TEXTAREA' ||
+            t.tagName === 'SELECT' ||
+            t.isContentEditable);
+        if (!typing) {
+          e.preventDefault();
+          onTogglePause();
+          return;
+        }
+      }
+
+      if (isInteractiveTarget(e.target) || hasOpenModalDialog()) return;
 
       // Global mute toggle
       if (lower === 'm') {

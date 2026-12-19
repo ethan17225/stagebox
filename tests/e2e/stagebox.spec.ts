@@ -1,0 +1,523 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+async function holdRevealButton(page: Page) {
+  const btn = page.getByTestId('hold-to-reveal-btn');
+  await expect(btn).toBeVisible();
+  const box = await btn.boundingBox();
+  expect(box).not.toBeNull();
+  const x = box!.x + box!.width / 2;
+  const y = box!.y + box!.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  // Wait for active round overlay while holding (handles slower software WebGL FPS where dt is clamped to 80ms/frame)
+  await expect(page.getByTestId('active-round-overlay')).toBeVisible({ timeout: 8_000 });
+  await page.mouse.up().catch(() => {});
+}
+
+async function waitForTelemetry(page: Page, expectedScene?: string) {
+  await page.waitForFunction(
+    (scene) => {
+      const fn = (window as unknown as { __STAGEBOX_TELEMETRY__?: () => { scene: string; calls: number; triangles: number; dpr: number } }).__STAGEBOX_TELEMETRY__;
+      if (!fn) return false;
+      const t = fn();
+      return scene ? t.scene === scene : true;
+    },
+    expectedScene,
+    { timeout: 10_000 }
+  );
+  // Wait a couple of animation frames so renderer counts reflect the latest scene draw
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      )
+  );
+  return page.evaluate(() =>
+    (window as unknown as { __STAGEBOX_TELEMETRY__?: () => { calls: number; triangles: number; geometries: number; textures: number; dpr: number; scene: string } }).__STAGEBOX_TELEMETRY__?.()
+  );
+}
+
+function trackErrors(page: Page) {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      consoleErrors.push(msg.text());
+    }
+  });
+  page.on('pageerror', (err) => {
+    pageErrors.push(err.message);
+  });
+  return { consoleErrors, pageErrors };
+}
+
+async function clickDialogButton(dialog: Locator, name: RegExp | string) {
+  const btn = dialog.getByRole('button', { name });
+  await btn.scrollIntoViewIfNeeded();
+  await btn.click();
+}
+
+test.describe('STAGEBOX E2E Suite', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(async () => {
+      localStorage.clear();
+      if (typeof indexedDB !== 'undefined' && indexedDB.databases) {
+        const dbs = await indexedDB.databases();
+        for (const db of dbs) {
+          if (db.name) indexedDB.deleteDatabase(db.name);
+        }
+      }
+    });
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+  });
+
+  test('Boot, fonts, default teams, and Team Studio CRUD persistence', async ({ page }) => {
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    // STAGEBOX Hub wordmark visible
+    await expect(page.getByRole('heading', { name: /STAGEBOX/i })).toBeVisible();
+
+    // Vietnamese font subsets loaded
+    const fontInfo = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const loaded = [...document.fonts]
+        .filter((f) => f.status === 'loaded')
+        .map((f) => f.family);
+      return {
+        totalLoaded: loaded.length,
+        families: [...new Set(loaded)],
+      };
+    });
+    expect(fontInfo.totalLoaded).toBeGreaterThan(0);
+
+    // Default 2 teams visible
+    await expect(page.getByRole('button', { name: /Edit team Rocket Crew/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Edit team Cobalt Ducks/i })).toBeVisible();
+    await expect(page.getByText('2/8', { exact: true })).toBeVisible();
+
+    // Open Team Studio, add team, rename it, close
+    await page.getByRole('button', { name: /Edit Teams/i }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Team Studio')).toBeVisible();
+
+    await clickDialogButton(dialog, /Add Team/i);
+    await expect(dialog.getByText('Turn Order')).toBeVisible();
+
+    const nameInput = dialog.getByLabel('Team Name');
+    await nameInput.fill('Saigon Tigers');
+    await clickDialogButton(dialog, /^Done$/);
+
+    await expect(page.getByRole('button', { name: /Edit team Saigon Tigers/i })).toBeVisible();
+    await expect(page.getByText('3/8', { exact: true })).toBeVisible();
+
+    // Reload page -> persisted!
+    await page.reload();
+    await expect(page.getByRole('button', { name: /Edit team Saigon Tigers/i })).toBeVisible();
+    await expect(page.getByText('3/8', { exact: true })).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Word Pack Manager: bulk EN | VI paste, lang="vi" preview, save & reload persistence', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    await page.getByRole('button', { name: 'Open Word Studio' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Word Studio')).toBeVisible();
+
+    await clickDialogButton(dialog, /New Pack/i);
+
+    await dialog.getByLabel('Pack Name').fill('Saigon Nights');
+    await dialog
+      .getByLabel(/Words \(one per line\)/i)
+      .fill('Coffee | Cà phê sữa đá\nScooter | Xe tay ga\nNight Market | Chợ đêm');
+
+    // Verify parsed preview shows Vietnamese text with lang="vi"
+    const viItems = dialog.locator('[lang="vi"]');
+    await expect(viItems.filter({ hasText: 'Cà phê sữa đá' })).toBeVisible();
+    await expect(viItems.filter({ hasText: 'Xe tay ga' })).toBeVisible();
+    await expect(viItems.filter({ hasText: 'Chợ đêm' })).toBeVisible();
+    await expect(dialog.getByText('3 parsed words')).toBeVisible();
+
+    await clickDialogButton(dialog, /Save Pack/i);
+    await expect(dialog.getByText('Saigon Nights')).toBeVisible();
+
+    await clickDialogButton(dialog, /^Done$/);
+
+    // Reload and reopen Word Studio -> verify persisted in IndexedDB
+    await page.reload();
+    await page.getByRole('button', { name: 'Open Word Studio' }).click();
+    const reloadedDialog = page.getByRole('dialog');
+    await expect(reloadedDialog.getByText('Saigon Nights')).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Full Silent Charades match: Curtain privacy, Reveal, VI toggle, Correct/Pass/Undo, Pause/Resume, Buzzer Void override, Podium & History', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'Full timer-expiry match runs on desktop');
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    // Customize to 15s, 1 round per team so match completes quickly with real timer expiry
+    await page.getByRole('button', { name: /Customize Rules/i }).click();
+    const setupDialog = page.getByRole('dialog');
+    await setupDialog.getByLabel(/Custom \(15–300s\)/i).fill('15');
+    await setupDialog.getByRole('spinbutton', { name: 'Rounds per Team' }).fill('1');
+    await clickDialogButton(setupDialog, /Start Match/i);
+
+    // Privacy Curtain visible, secret word NOT leaked
+    await expect(page.getByTestId('privacy-curtain')).toBeVisible();
+    await expect(page.getByTestId('secret-word-text')).toHaveCount(0);
+
+    // Hold reveal ~560ms -> Active Round
+    await holdRevealButton(page);
+
+    const wordEl = page.getByTestId('secret-word-text');
+    await expect(wordEl).toBeVisible();
+    const firstWord = (await wordEl.textContent())?.trim() ?? '';
+    expect(firstWord.length).toBeGreaterThan(0);
+
+    // Vietnamese subtitle visible with lang="vi"
+    const viEl = page.getByTestId('secret-word-vi');
+    await expect(viEl).toBeVisible();
+    await expect(viEl).toHaveAttribute('lang', 'vi');
+
+    // Toggle Vietnamese meaning off and back on
+    await page.getByRole('button', { name: /Hide Vietnamese meanings/i }).click();
+    await expect(viEl).toHaveCount(0);
+    await page.getByRole('button', { name: /Show Vietnamese meanings/i }).click();
+    await expect(viEl).toBeVisible();
+
+    // Score Correct -> score increases & word advances
+    await page.getByTestId('correct-btn').click();
+    await page.waitForTimeout(380);
+    await expect(page.getByLabel(/Round points 1/i)).toBeVisible();
+
+    // Score Pass -> word advances
+    await page.getByTestId('pass-btn').click();
+    await page.waitForTimeout(380);
+
+    // Undo Pass via Undo toast
+    const undoBtn = page.getByRole('button', { name: /Undo passed/i });
+    await expect(undoBtn).toBeVisible();
+    await undoBtn.click();
+    await expect(page.getByTestId('secret-word-text')).toBeVisible();
+
+    // Pause & Resume via 'P' keyboard shortcut on desktop
+    await page.keyboard.press('p');
+    await expect(page.getByRole('dialog').getByText('Round Paused')).toBeVisible();
+    await page.keyboard.press('p');
+    await expect(page.getByTestId('active-round-overlay')).toBeVisible();
+
+    // Wait for real 15s timer to expire -> ROUND_RECAP with Voided (Buzzer)
+    await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
+    const auditList = page.getByTestId('word-audit-list');
+    const buzzerBtn = auditList.getByRole('button', { name: /Voided \(Buzzer\)/i });
+    await expect(buzzerBtn).toBeVisible();
+
+    // Capture current total score text then tap Voided (Buzzer) to flip to Correct!
+    await expect(page.getByRole('heading', { name: /\+1 Point!/i })).toBeVisible();
+    await buzzerBtn.click();
+    // Flips to Correct -> score recalculates live from +1 to +2 (or more if streak bonus!)
+    await expect(page.getByRole('heading', { name: /\+([2-9]|\d{2,}) Points!/i })).toBeVisible();
+
+    // Continue to Team 2's curtain & turn
+    await page.getByTestId('recap-continue-btn').click();
+    await expect(page.getByTestId('privacy-curtain')).toBeVisible();
+    await holdRevealButton(page);
+
+    // Team 2 scores 0 and lets timer expire
+    await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
+    await page.getByTestId('recap-continue-btn').click();
+
+    // Podium Finale -> skip reveal -> winner banner, rematch & back to hub
+    await expect(page.getByTestId('podium-overlay')).toBeVisible();
+    const skipBtn = page.getByRole('button', { name: /Skip reveal/i });
+    if (await skipBtn.isVisible().catch(() => false)) {
+      await skipBtn.click();
+    }
+    await expect(page.getByTestId('winner-banner')).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByTestId('winner-banner')).toContainText('Rocket Crew');
+    await expect(page.getByTestId('rematch-btn')).toBeVisible();
+    await expect(page.getByTestId('back-to-hub-btn')).toBeVisible();
+
+    // Go back to hub and verify saved record appears in History modal
+    await page.getByTestId('back-to-hub-btn').click();
+    await expect(page.getByRole('heading', { name: /STAGEBOX/i })).toBeVisible();
+    await page.getByRole('button', { name: 'Open Match History' }).click();
+    const historyDialog = page.getByRole('dialog');
+    await expect(historyDialog.getByText('Match History')).toBeVisible();
+    await expect(historyDialog.getByText('Champion:')).toBeVisible();
+    await expect(historyDialog.getByText('Rocket Crew').first()).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Full Alphabetical One-Word Clues: pass limit = 1, "No passes left", independent per-team A→Z tracking', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'Multi-turn Alpha match runs on desktop');
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    // Open Setup, pick Alpha One-Word, 15s, 2 rounds per team, pass limit = 1, range A–D
+    await page.getByRole('button', { name: /Customize Rules/i }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: /Alpha One-Word/i }).click();
+    await dialog.getByLabel(/Custom \(15–300s\)/i).fill('15');
+    await dialog.getByRole('spinbutton', { name: 'Rounds per Team' }).fill('2');
+    await dialog.getByRole('button', { name: /^Limited$/i }).click();
+    await dialog.getByLabel(/Pass limit per round/i).fill('1');
+    await dialog.getByLabel('Start Letter').selectOption('A');
+    await dialog.getByLabel('End Letter').selectOption('D');
+    await clickDialogButton(dialog, /Start Match/i);
+
+    // Turn 1: Rocket Crew starts at A
+    await expect(page.getByTestId('privacy-curtain')).toContainText('Starting at Letter A');
+    await holdRevealButton(page);
+
+    await expect(page.getByTestId('secret-word-card').getByLabel('Letter A')).toBeVisible();
+    await expect(page.getByTestId('secret-word-vi')).toHaveAttribute('lang', 'vi');
+
+    // Pass once -> consumes the 1 pass, pass button becomes aria-disabled="true"
+    const passBtn = page.getByTestId('pass-btn');
+    await passBtn.click();
+    await page.waitForTimeout(380);
+    await expect(passBtn).toHaveAttribute('aria-disabled', 'true');
+
+    // Click Pass a second time (force: true because aria-disabled="true" lets users tap for shake/toast feedback)
+    await passBtn.click({ force: true });
+    await expect(page.getByText('No passes left').first()).toBeVisible();
+
+    // Score 1 correct on Rocket Crew so its pointer advances from A -> B (or B -> C if advanceOnPass)
+    const letterBeforeCorrect = (await page.getByTestId('secret-word-card').locator('[aria-label^="Letter "]').textContent())?.trim();
+    await page.getByTestId('correct-btn').click();
+    await page.waitForTimeout(380);
+    const rocketNextLetter = (await page.getByTestId('secret-word-card').locator('[aria-label^="Letter "]').textContent())?.trim();
+    expect(rocketNextLetter).not.toBe(letterBeforeCorrect);
+
+    // Let Team 1 finish
+    await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
+    await page.getByTestId('recap-continue-btn').click();
+
+    // Turn 2 (Round 1): Cobalt Ducks MUST still independently start at Letter A!
+    await expect(page.getByTestId('privacy-curtain')).toContainText('Cobalt Ducks');
+    await expect(page.getByTestId('privacy-curtain')).toContainText('Starting at Letter A');
+    await holdRevealButton(page);
+    await expect(page.getByTestId('secret-word-card').getByLabel('Letter A')).toBeVisible();
+
+    // Finish Cobalt Ducks turn (0 correct -> stays on A)
+    await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
+    await page.getByTestId('recap-continue-btn').click();
+
+    // Round 2 Turn 1: Rocket Crew remembers its own pointer (NOT A)!
+    await expect(page.getByTestId('privacy-curtain')).toContainText('Rocket Crew');
+    await expect(page.getByTestId('privacy-curtain')).toContainText(`Starting at Letter ${rocketNextLetter}`);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Mid-match refresh recovery restores unfinished match cleanly', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-landscape', 'Verified on desktop & mobile-portrait');
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    await page.getByRole('button', { name: /Quick Play/i }).click();
+    await expect(page.getByTestId('privacy-curtain')).toBeVisible();
+
+    // Reveal to start active round (snapshot saved on turn transitions)
+    await holdRevealButton(page);
+    await expect(page.getByTestId('active-round-overlay')).toBeVisible();
+
+    // Score 1 word, then pause & reload
+    await page.getByTestId('correct-btn').click();
+    await page.waitForTimeout(380);
+    await page.getByTestId('pause-btn').click();
+    await expect(page.getByRole('dialog').getByText('Round Paused')).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: /Resume Match/i })).toBeVisible();
+    await page.getByRole('button', { name: /Resume Match/i }).click();
+
+    // Restores back into the match cleanly (Curtain or Active/Paused)
+    await expect(
+      page.getByTestId('privacy-curtain').or(page.getByTestId('active-round-overlay'))
+    ).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('1st-place Tie resolution: Crown Co-Champions', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'Tie resolution runs on desktop');
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    await page.getByRole('button', { name: /Customize Rules/i }).click();
+    const setupDialog = page.getByRole('dialog');
+    await setupDialog.getByLabel(/Custom \(15–300s\)/i).fill('15');
+    await setupDialog.getByRole('spinbutton', { name: 'Rounds per Team' }).fill('1');
+    await clickDialogButton(setupDialog, /Start Match/i);
+
+    // Team 1 scores 0 -> wait for recap
+    await holdRevealButton(page);
+    await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
+    await page.getByTestId('recap-continue-btn').click();
+
+    // Team 2 scores 0 -> tie 0-0 -> TieResolutionPrompt
+    await holdRevealButton(page);
+    await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
+    await page.getByTestId('recap-continue-btn').click();
+
+    await expect(page.getByTestId('tie-resolution-prompt')).toBeVisible();
+    await expect(page.getByTestId('sudden-death-btn')).toBeVisible();
+    await expect(page.getByTestId('co-champions-btn')).toBeVisible();
+
+    await page.getByTestId('co-champions-btn').click();
+    await expect(page.getByTestId('podium-overlay')).toBeVisible();
+    const skipBtn = page.getByRole('button', { name: /Skip reveal/i });
+    if (await skipBtn.isVisible().catch(() => false)) {
+      await skipBtn.click();
+    }
+    await expect(page.getByTestId('winner-banner')).toContainText('Co-Champions!');
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('1st-place Tie resolution: Sudden-Death (30s) launches tiebreaker turn', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'Tie resolution runs on desktop');
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    await page.getByRole('button', { name: /Customize Rules/i }).click();
+    const setupDialog = page.getByRole('dialog');
+    await setupDialog.getByLabel(/Custom \(15–300s\)/i).fill('15');
+    await setupDialog.getByRole('spinbutton', { name: 'Rounds per Team' }).fill('1');
+    await clickDialogButton(setupDialog, /Start Match/i);
+
+    // Team 1 scores 0
+    await holdRevealButton(page);
+    await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
+    await page.getByTestId('recap-continue-btn').click();
+
+    // Team 2 scores 0
+    await holdRevealButton(page);
+    await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
+    await page.getByTestId('recap-continue-btn').click();
+
+    await expect(page.getByTestId('tie-resolution-prompt')).toBeVisible();
+    await page.getByTestId('sudden-death-btn').click();
+
+    // Enters Sudden-Death Tiebreaker curtain!
+    await expect(page.getByTestId('privacy-curtain')).toContainText('Sudden-Death Tiebreaker');
+    await holdRevealButton(page);
+    // Timer starts around 0:30
+    await expect(page.getByTestId('round-timer')).toHaveText(/0:(30|29|28)/);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Mobile landscape active round shows side thumb rails and secret card', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-landscape', 'Landscape-specific layout test');
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    await page.getByRole('button', { name: /Quick Play/i }).click();
+    await holdRevealButton(page);
+
+    await expect(page.getByTestId('pass-btn')).toBeVisible();
+    await expect(page.getByTestId('correct-btn')).toBeVisible();
+    await expect(page.getByTestId('secret-word-text')).toBeVisible();
+    await expect(page.getByTestId('secret-word-vi')).toBeVisible();
+
+    const passBox = await page.getByTestId('pass-btn').boundingBox();
+    const cardBox = await page.getByTestId('secret-word-card').boundingBox();
+    const correctBox = await page.getByTestId('correct-btn').boundingBox();
+    expect(passBox).not.toBeNull();
+    expect(cardBox).not.toBeNull();
+    expect(correctBox).not.toBeNull();
+
+    // Verify horizontal thumb rails flank the card without overlap
+    expect(passBox!.x + passBox!.width).toBeLessThanOrEqual(cardBox!.x + 4);
+    expect(cardBox!.x + cardBox!.width).toBeLessThanOrEqual(correctBox!.x + 4);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('prefers-reduced-motion: reduce renders cleanly with zero errors', async ({ page }) => {
+    const { consoleErrors, pageErrors } = trackErrors(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+
+    await expect(page.getByRole('heading', { name: /STAGEBOX/i })).toBeVisible();
+    await page.getByRole('button', { name: /Quick Play/i }).click();
+    await holdRevealButton(page);
+    await expect(page.getByTestId('secret-word-text')).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('WebGL Telemetry check across Hub, Curtain, Round, Recap, and Podium on mobile-portrait', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-portrait', 'Mobile WebGL budget check');
+    const report: Record<string, unknown> = {};
+
+    // 1. HUB
+    const hub = await waitForTelemetry(page, 'HUB');
+    report.HUB = hub;
+
+    // Start short 15s round
+    await page.getByRole('button', { name: /Customize Rules/i }).click();
+    const setupDialog = page.getByRole('dialog');
+    await setupDialog.getByLabel(/Custom \(15–300s\)/i).fill('15');
+    await setupDialog.getByRole('spinbutton', { name: 'Rounds per Team' }).fill('1');
+    await clickDialogButton(setupDialog, /Start Match/i);
+
+    // 2. CURTAIN
+    const curtain = await waitForTelemetry(page, 'CURTAIN');
+    report.CURTAIN = curtain;
+
+    // 3. ROUND
+    await holdRevealButton(page);
+    const round = await waitForTelemetry(page, 'ROUND');
+    report.ROUND = round;
+
+    // 4. RECAP (wait for 15s timer expiry)
+    await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
+    const recap = await waitForTelemetry(page, 'RECAP');
+    report.RECAP = recap;
+
+    // Finish early to Podium (via Pause? No, RoundRecap has Finish Early button!)
+    await page.getByRole('button', { name: /Finish Early/i }).click();
+
+    // 5. PODIUM
+    await expect(page.getByTestId('podium-overlay')).toBeVisible();
+    const skipBtn = page.getByRole('button', { name: /Skip reveal/i });
+    if (await skipBtn.isVisible().catch(() => false)) {
+      await skipBtn.click();
+    }
+    await page.waitForTimeout(300);
+    const podium = await waitForTelemetry(page, 'PODIUM');
+    report.PODIUM = podium;
+
+    console.log('MOBILE_TELEMETRY=' + JSON.stringify(report));
+
+    for (const [scene, data] of Object.entries(report)) {
+      const t = data as { calls: number; triangles: number; dpr: number } | undefined;
+      expect(t, `Telemetry missing for ${scene}`).toBeDefined();
+      expect(t!.calls, `${scene} draw calls`).toBeLessThanOrEqual(35);
+      expect(t!.triangles, `${scene} triangles`).toBeLessThanOrEqual(25000);
+    }
+  });
+});

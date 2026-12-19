@@ -1414,7 +1414,16 @@ export const useGameStore = create<GameStoreState>()(
       const roundsHistory =
         state.phase === 'ROUND_RECAP' && state.lastRecap
           ? [...state.roundsHistory, state.lastRecap]
-          : state.roundsHistory;
+          : state.activeRound && state.activeRound.events.length > 0
+            ? [
+                ...state.roundsHistory,
+                buildRoundSummary(
+                  state.activeRound,
+                  state.activeRound.events,
+                  state.rules,
+                ),
+              ]
+            : state.roundsHistory;
       const derived = deriveMatchTotals(state.teams, roundsHistory, null, state.rules);
       const standings = computeStandings(
         state.teams,

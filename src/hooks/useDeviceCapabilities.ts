@@ -24,8 +24,9 @@ function computeCapabilities(override: ReducedMotionOverride): DeviceCapabilitie
   const width = typeof window !== 'undefined' ? window.innerWidth : 1024;
   const height = typeof window !== 'undefined' ? window.innerHeight : 768;
   const isTouch = readMatchMedia('(pointer: coarse)');
-  const isMobile = width < 768 || (isTouch && width < 820);
   const isLandscape = width > height;
+  const isMobile =
+    width < 768 || (isLandscape && height < 520) || (isTouch && width < 960);
   const osReduced = readMatchMedia('(prefers-reduced-motion: reduce)');
   const reducedMotion =
     override === 'reduce' ? true : override === 'no-preference' ? false : osReduced;

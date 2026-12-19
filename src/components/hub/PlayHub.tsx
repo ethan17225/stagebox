@@ -59,7 +59,7 @@ export function PlayHub({
       <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,55%)_minmax(0,45%)]">
         {/* Desktop left ~55% tactile controls panel / Mobile bottom ~68% thumb-reachable stack */}
         <div className="order-2 flex min-h-0 flex-col justify-end lg:order-1 lg:justify-center">
-          <div className="pointer-events-auto stagebox-scroll max-h-[68dvh] overflow-y-auto px-safe pb-safe pt-2 sm:px-5 lg:max-h-full lg:px-8 lg:py-4">
+          <div className="pointer-events-auto stagebox-scroll max-h-[60dvh] overflow-y-auto px-safe pb-safe pt-2 sm:px-5 lg:max-h-full lg:px-8 lg:py-4">
             <div className="mx-auto flex w-full max-w-[600px] flex-col gap-3.5 rounded-[28px] border-[2.5px] border-[var(--ink-primary)] bg-[var(--stage-cream)]/92 p-4 shadow-[0_8px_0_var(--ink-shadow)] backdrop-blur-xs sm:gap-4 sm:p-5 lg:mx-0 lg:bg-[var(--stage-cream)]/88 lg:p-6">
               {/* Tagline pill */}
               <div className="hidden items-center gap-2 sm:flex">
@@ -125,7 +125,7 @@ export function PlayHub({
         {/* Open transparent window for the live rotating 3D Team Totem turntable */}
         <div
           aria-hidden="true"
-          className="order-1 flex min-h-[26dvh] flex-1 items-end justify-center pb-2 lg:order-2 lg:min-h-0 lg:items-end lg:justify-center lg:pb-7"
+          className="order-1 flex min-h-[34dvh] flex-1 items-end justify-center pb-2 lg:order-2 lg:min-h-0 lg:items-end lg:justify-center lg:pb-7"
         >
           <div className="hidden items-center gap-2 rounded-full border-2 border-[var(--ink-primary)] bg-white/90 px-4 py-1.5 text-xs font-extrabold tracking-wide text-[var(--ink-primary)] shadow-[0_3px_0_var(--ink-shadow)] lg:inline-flex">
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--action-correct)]" />

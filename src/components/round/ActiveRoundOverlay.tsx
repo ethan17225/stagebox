@@ -30,6 +30,7 @@ export interface ActiveRoundOverlayProps {
   showKeyboardHints: boolean;
   isMobile: boolean;
   isLandscape: boolean;
+  isPaused?: boolean;
   reducedMotion: boolean;
   passShakeSeq: number;
   onCorrect: () => void;
@@ -63,6 +64,7 @@ export function ActiveRoundOverlay({
   showKeyboardHints,
   isMobile,
   isLandscape,
+  isPaused = false,
   reducedMotion,
   passShakeSeq,
   onCorrect,
@@ -123,11 +125,11 @@ export function ActiveRoundOverlay({
         data-testid="active-round-overlay"
       >
         {/* Top Slim HUD */}
-        <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 pb-1">
+        <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-1.5 pb-1 sm:gap-2">
           {/* Team Pill + Score + Streak Flame */}
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <span
-              className="tactile-pill max-w-[165px] shrink-0 truncate px-3 py-1 text-xs font-extrabold sm:max-w-[220px] sm:text-sm"
+              className="tactile-pill max-w-[104px] shrink-0 truncate px-2.5 py-1 text-[11px] font-extrabold sm:max-w-[220px] sm:px-3 sm:text-sm"
               style={{
                 backgroundColor: colorMeta.hex,
                 color: colorMeta.onColor,
@@ -137,15 +139,15 @@ export function ActiveRoundOverlay({
             </span>
 
             <span
-              className="tactile-pill font-mono-tabular bg-[var(--surface-card)] px-2.5 py-1 text-xs font-extrabold text-[var(--ink-primary)] sm:text-sm"
+              className="tactile-pill font-mono-tabular shrink-0 bg-[var(--surface-card)] px-2 py-1 text-[11px] font-extrabold text-[var(--ink-primary)] sm:px-2.5 sm:text-sm"
               aria-label={`Round points ${roundPoints}, total ${teamTotalScore + roundPoints}`}
             >
               {roundPoints >= 0 ? `+${roundPoints}` : roundPoints}
             </span>
 
             {activeRound.currentStreak >= 2 && (
-              <span className="tactile-pill bg-[var(--accent-gold)] px-2.5 py-1 text-xs font-extrabold text-[var(--ink-primary)]">
-                <Flame size={14} strokeWidth={2.75} aria-hidden="true" />
+              <span className="tactile-pill shrink-0 bg-[var(--accent-gold)] px-2 py-1 text-[11px] font-extrabold text-[var(--ink-primary)] sm:px-2.5 sm:text-xs">
+                <Flame size={13} strokeWidth={2.75} aria-hidden="true" />
                 {activeRound.currentStreak}
               </span>
             )}
@@ -153,7 +155,7 @@ export function ActiveRoundOverlay({
 
           {/* Center Countdown Timer */}
           <div
-            className={`font-mono-tabular tactile-pill shrink-0 px-3.5 py-1 text-2xl font-extrabold leading-none sm:px-5 sm:py-1.5 sm:text-3xl ${
+            className={`font-mono-tabular tactile-pill shrink-0 px-2.5 py-1 text-xl font-extrabold leading-none sm:px-5 sm:py-1.5 sm:text-3xl ${
               isCritical
                 ? 'timer-shake border-[var(--ink-primary)] bg-[var(--action-urgent)] text-white'
                 : isUrgent
@@ -173,7 +175,7 @@ export function ActiveRoundOverlay({
               onClick={onToggleVi}
               aria-pressed={showVietnameseMeaning}
               aria-label={showVietnameseMeaning ? 'Hide Vietnamese meanings' : 'Show Vietnamese meanings'}
-              className="tactile-btn tactile-btn-sm !min-h-[38px] !px-2.5 !text-xs"
+              className="tactile-btn tactile-btn-sm !min-h-[34px] !min-w-[34px] !px-1.5 !text-xs sm:!min-h-[38px] sm:!px-2.5"
               style={{
                 ['--btn-bg' as string]: showVietnameseMeaning
                   ? 'var(--accent-gold)'
@@ -191,7 +193,7 @@ export function ActiveRoundOverlay({
               onClick={onToggleMute}
               aria-pressed={muted}
               aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-              className="tactile-btn tactile-btn-sm !min-h-[38px] !min-w-[38px] !px-2"
+              className="tactile-btn tactile-btn-sm !min-h-[34px] !min-w-[34px] !px-1.5 sm:!min-h-[38px] sm:!min-w-[38px] sm:!px-2"
             >
               {muted ? (
                 <VolumeX size={16} strokeWidth={2.5} aria-hidden="true" />
@@ -204,7 +206,7 @@ export function ActiveRoundOverlay({
               type="button"
               onClick={onPause}
               aria-label="Pause round"
-              className="tactile-btn tactile-btn-sm !min-h-[38px] !min-w-[38px] !px-2"
+              className="tactile-btn tactile-btn-sm !min-h-[34px] !min-w-[34px] !px-1.5 sm:!min-h-[38px] sm:!min-w-[38px] sm:!px-2"
               data-testid="pause-btn"
             >
               <Pause size={16} strokeWidth={2.75} aria-hidden="true" />
@@ -258,6 +260,7 @@ export function ActiveRoundOverlay({
                 showVietnameseMeaning={showVietnameseMeaning}
                 passesRemaining={passesRemaining}
                 isLandscape
+                isPaused={isPaused}
                 reducedMotion={reducedMotion}
                 onSwipeCorrect={onCorrect}
                 onSwipePass={onPass}
@@ -287,6 +290,7 @@ export function ActiveRoundOverlay({
                 activeLetter={activeRound.currentLetter}
                 showVietnameseMeaning={showVietnameseMeaning}
                 passesRemaining={passesRemaining}
+                isPaused={isPaused}
                 reducedMotion={reducedMotion}
                 onSwipeCorrect={onCorrect}
                 onSwipePass={onPass}

@@ -41,8 +41,8 @@ function getPreset(phase: AppPhase, isMobile: boolean, isPortrait: boolean): Cam
     case 'SETUP':
     default:
       return {
-        pos: isMobile ? [0, 2.35, 6.6] : [-0.55, 2.05, 6.6],
-        look: isMobile ? [0, 0.2, 0] : [0.9, 0.05, 0],
+        pos: isPortrait ? [0, 2.0, 7.6] : isMobile ? [0, 2.15, 6.8] : [0.2, 2.1, 7.3],
+        look: isPortrait ? [0, -0.35, 0] : isMobile ? [0, 0.15, 0] : [0.35, 0.15, 0],
       };
   }
 }

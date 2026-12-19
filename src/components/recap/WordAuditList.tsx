@@ -80,7 +80,7 @@ export function WordAuditList({
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="truncate text-base font-extrabold text-[var(--ink-primary)]">
+                    <span className="line-clamp-2 break-words text-base font-extrabold leading-tight text-[var(--ink-primary)]">
                       {ev.wordText}
                     </span>
                     {ev.alphaWrapBonus && ev.alphaWrapBonus > 0 && (

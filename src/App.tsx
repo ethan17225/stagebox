@@ -514,6 +514,7 @@ export function App() {
             showKeyboardHints={showKeyboardHints}
             isMobile={isMobile}
             isLandscape={isLandscape}
+            isPaused={phase === 'ROUND_PAUSED'}
             reducedMotion={reducedMotion}
             passShakeSeq={passShakeSeq}
             onCorrect={handleCorrect}
