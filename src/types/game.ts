@@ -362,6 +362,7 @@ export interface StageTelemetry {
   textures: number;
   dpr: number;
   scene: string;
+  teamCount?: number;
 }
 
 declare global {

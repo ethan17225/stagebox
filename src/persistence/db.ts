@@ -31,6 +31,8 @@ class StageboxDB extends Dexie {
 
 export const db = new StageboxDB();
 
+let builtInSyncPromise: Promise<void> | null = null;
+
 export async function syncBuiltInPacks(packs: WordPack[]): Promise<void> {
   if (packs.length === 0) return;
   const now = Date.now();
@@ -39,10 +41,21 @@ export async function syncBuiltInPacks(packs: WordPack[]): Promise<void> {
     isBuiltIn: true,
     updatedAt: p.updatedAt || now,
   }));
-  await db.wordPacks.bulkPut(normalized);
+  const run = db.wordPacks.bulkPut(normalized).then(() => undefined);
+  builtInSyncPromise = run;
+  try {
+    await run;
+  } finally {
+    if (builtInSyncPromise === run) {
+      builtInSyncPromise = null;
+    }
+  }
 }
 
 export async function getAllWordPacks(mode?: GameMode): Promise<WordPack[]> {
+  if (builtInSyncPromise) {
+    await builtInSyncPromise;
+  }
   const all = await db.wordPacks.toArray();
   const filtered = mode
     ? all.filter((p) => p.mode === mode || p.mode === 'BOTH')
@@ -54,6 +67,9 @@ export async function getAllWordPacks(mode?: GameMode): Promise<WordPack[]> {
 }
 
 export async function getWordPackById(id: string): Promise<WordPack | undefined> {
+  if (builtInSyncPromise) {
+    await builtInSyncPromise;
+  }
   return db.wordPacks.get(id);
 }
 

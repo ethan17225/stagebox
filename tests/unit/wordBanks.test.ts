@@ -33,6 +33,10 @@ function assertValidEntries(packs: WordPack[], expectedMode: 'CHARADES' | 'ALPHA
       const normalized = normalizeText(word.text);
       expect(normalized.length).toBeGreaterThan(0);
       expect(
+        /^[A-Za-z]+$/.test(word.text),
+        `Word must be strictly one single English word (no spaces/hyphens/punctuation): "${word.text}" (${word.id})`,
+      ).toBe(true);
+      expect(
         seenTexts.has(normalized),
         `Duplicate normalized text in ${expectedMode}: "${word.text}"`,
       ).toBe(false);

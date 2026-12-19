@@ -33,7 +33,7 @@ async function waitForTelemetry(page: Page, expectedScene?: string) {
       )
   );
   return page.evaluate(() =>
-    (window as unknown as { __STAGEBOX_TELEMETRY__?: () => { calls: number; triangles: number; geometries: number; textures: number; dpr: number; scene: string } }).__STAGEBOX_TELEMETRY__?.()
+    (window as unknown as { __STAGEBOX_TELEMETRY__?: () => { calls: number; triangles: number; geometries: number; textures: number; dpr: number; scene: string; teamCount?: number } }).__STAGEBOX_TELEMETRY__?.()
   );
 }
 
@@ -117,6 +117,60 @@ test.describe('STAGEBOX E2E Suite', () => {
     await expect(page.getByRole('button', { name: /Edit team Saigon Tigers/i })).toBeVisible();
     await expect(page.getByText('3/8', { exact: true })).toBeVisible();
 
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Adding teams on Hub updates 3D turntable teamCount even after returning from a match', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    const initialTelemetry = await waitForTelemetry(page, 'HUB');
+    expect(initialTelemetry?.teamCount).toBe(2);
+
+    // Quick Play -> Back to Hub so matchTeams is populated in useGameStore
+    await page.getByRole('button', { name: /Quick Play/i }).click();
+    await expect(page.getByTestId('privacy-curtain')).toBeVisible();
+    await page.getByRole('button', { name: /Hub|Back/i }).click();
+    await expect(page.getByRole('heading', { name: /STAGEBOX/i })).toBeVisible();
+
+    // Add 2 more teams directly from the Hub strip -> turntable must jump from 2 to 4
+    await page.getByRole('button', { name: 'Add another team' }).click();
+    await page.getByRole('button', { name: 'Add another team' }).click();
+    await expect(page.getByText('4/8', { exact: true })).toBeVisible();
+
+    const updatedTelemetry = await waitForTelemetry(page, 'HUB');
+    expect(updatedTelemetry?.teamCount).toBe(4);
+    expect(updatedTelemetry!.calls).toBeGreaterThan(initialTelemetry!.calls);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Default Quick Play shows single words only and allows 5+ unlimited passes', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    await page.getByRole('button', { name: /Quick Play/i }).click();
+    await holdRevealButton(page);
+
+    const wordEl = page.getByTestId('secret-word-text');
+    await expect(wordEl).toBeVisible();
+
+    const passBtn = page.getByTestId('pass-btn');
+    await expect(passBtn).not.toContainText(/left/i);
+    await expect(passBtn).toHaveAttribute('aria-disabled', 'false');
+
+    for (let i = 0; i < 5; i += 1) {
+      const text = (await wordEl.textContent())?.trim() ?? '';
+      expect(text, `Card word #${i + 1} must be one single word`).toMatch(/^[A-Za-z]+$/);
+      await passBtn.click();
+      await page.waitForTimeout(380);
+    }
+
+    await expect(passBtn).toHaveAttribute('aria-disabled', 'false');
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });

@@ -39,7 +39,7 @@ export const DEFAULT_RULES_BY_MODE: Record<GameMode, MatchRules> = {
     mode: 'CHARADES',
     roundDurationSec: 60,
     roundsPerTeam: 3,
-    passLimitPerRound: 3,
+    passLimitPerRound: null,
     pointsPerCorrect: 1,
     streakBonusThreshold: 3,
     streakBonusPoints: 1,
@@ -57,7 +57,7 @@ export const DEFAULT_RULES_BY_MODE: Record<GameMode, MatchRules> = {
     mode: 'ALPHA_CLUES',
     roundDurationSec: 60,
     roundsPerTeam: 3,
-    passLimitPerRound: 2,
+    passLimitPerRound: null,
     pointsPerCorrect: 1,
     streakBonusThreshold: 3,
     streakBonusPoints: 1,
@@ -190,7 +190,10 @@ export function saveTeams(teams: Team[]): boolean {
   return writeJson(STORAGE_KEYS.teams, sanitized);
 }
 
+const RULES_SCHEMA_VERSION = 2;
+
 interface StoredRulesEnvelope {
+  schemaVersion?: number;
   lastMode: GameMode;
   byMode: Record<GameMode, MatchRules>;
 }
@@ -275,29 +278,45 @@ function loadRulesEnvelope(): StoredRulesEnvelope {
   const raw = readJson<unknown>(STORAGE_KEYS.lastRules, null);
   if (raw && typeof raw === 'object') {
     const obj = raw as Record<string, unknown>;
+    const needsMigration = obj.schemaVersion !== RULES_SCHEMA_VERSION;
     if (obj.byMode && typeof obj.byMode === 'object') {
       const byMode = obj.byMode as Record<string, unknown>;
       const lastMode: GameMode = obj.lastMode === 'ALPHA_CLUES' ? 'ALPHA_CLUES' : 'CHARADES';
-      return {
+      const env: StoredRulesEnvelope = {
+        schemaVersion: RULES_SCHEMA_VERSION,
         lastMode,
         byMode: {
           CHARADES: normalizeRules('CHARADES', byMode.CHARADES),
           ALPHA_CLUES: normalizeRules('ALPHA_CLUES', byMode.ALPHA_CLUES),
         },
       };
+      if (needsMigration) {
+        env.byMode.CHARADES.passLimitPerRound = null;
+        env.byMode.ALPHA_CLUES.passLimitPerRound = null;
+        writeJson(STORAGE_KEYS.lastRules, env);
+      }
+      return env;
     }
     if (obj.mode === 'CHARADES' || obj.mode === 'ALPHA_CLUES') {
       const mode = obj.mode;
-      return {
+      const env: StoredRulesEnvelope = {
+        schemaVersion: RULES_SCHEMA_VERSION,
         lastMode: mode,
         byMode: {
           CHARADES: mode === 'CHARADES' ? normalizeRules('CHARADES', obj) : normalizeRules('CHARADES', null),
           ALPHA_CLUES: mode === 'ALPHA_CLUES' ? normalizeRules('ALPHA_CLUES', obj) : normalizeRules('ALPHA_CLUES', null),
         },
       };
+      if (needsMigration) {
+        env.byMode.CHARADES.passLimitPerRound = null;
+        env.byMode.ALPHA_CLUES.passLimitPerRound = null;
+        writeJson(STORAGE_KEYS.lastRules, env);
+      }
+      return env;
     }
   }
   return {
+    schemaVersion: RULES_SCHEMA_VERSION,
     lastMode: 'CHARADES',
     byMode: {
       CHARADES: normalizeRules('CHARADES', null),
@@ -316,6 +335,7 @@ export function saveLastRules(rules: MatchRules): boolean {
   const env = loadRulesEnvelope();
   const normalized = normalizeRules(rules.mode, rules);
   const next: StoredRulesEnvelope = {
+    schemaVersion: RULES_SCHEMA_VERSION,
     lastMode: normalized.mode,
     byMode: {
       ...env.byMode,

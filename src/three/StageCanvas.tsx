@@ -42,7 +42,13 @@ function getSceneLabel(phase: AppPhase): string {
   return 'HUB';
 }
 
-function TelemetryBridge({ sceneLabel }: { sceneLabel: string }) {
+function TelemetryBridge({
+  sceneLabel,
+  teamCount,
+}: {
+  sceneLabel: string;
+  teamCount: number;
+}) {
   const { gl } = useThree();
 
   useEffect(() => {
@@ -53,6 +59,7 @@ function TelemetryBridge({ sceneLabel }: { sceneLabel: string }) {
       textures: gl.info.memory.textures,
       dpr: gl.getPixelRatio(),
       scene: sceneLabel,
+      teamCount,
     });
 
     window.__STAGEBOX_TELEMETRY__ = readTelemetry;
@@ -61,7 +68,7 @@ function TelemetryBridge({ sceneLabel }: { sceneLabel: string }) {
         delete window.__STAGEBOX_TELEMETRY__;
       }
     };
-  }, [gl, sceneLabel]);
+  }, [gl, sceneLabel, teamCount]);
 
   return null;
 }
@@ -202,7 +209,7 @@ export function StageCanvas({
               setDpr(Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, cap));
             }}
           />
-          <TelemetryBridge sceneLabel={sceneLabel} />
+          <TelemetryBridge sceneLabel={sceneLabel} teamCount={teams.length} />
           <LightingRig
             phase={phase}
             streak={streak}

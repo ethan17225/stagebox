@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { TEAM_COLORS, type Team } from '@/types/game';
 import { TeamTotem, createSoftShadowTexture } from '@/three/models/TeamTotem';
 
+const MAX_HUB_TEAMS = 8;
 const PROP_COUNT = 18;
 const _dummy = new THREE.Object3D();
 const _color = new THREE.Color();
@@ -57,12 +58,12 @@ export function HubScene({
     []
   );
 
-  const visibleTeams = useMemo(() => teams.slice(0, 8), [teams]);
+  const visibleTeams = useMemo(() => teams.slice(0, MAX_HUB_TEAMS), [teams]);
   const ringRadius = useMemo(() => {
     if (visibleTeams.length <= 1) return 0;
-    if (visibleTeams.length === 2) return 1.18;
-    if (visibleTeams.length <= 4) return 1.52;
-    return 1.82;
+    if (visibleTeams.length === 2) return 1.15;
+    if (visibleTeams.length <= 4) return 1.42;
+    return 1.62;
   }, [visibleTeams.length]);
 
   const teamOffsets = useMemo(() => {
@@ -80,7 +81,15 @@ export function HubScene({
         x: Math.sin(angle) * r,
         z: Math.cos(angle) * r,
         angle,
-        scale: isRecap ? 0.72 : count >= 6 ? 0.78 : count >= 4 ? 0.9 : 1.04,
+        scale: isRecap
+          ? 0.72
+          : count >= 7
+            ? 0.72
+            : count >= 5
+              ? 0.8
+              : count >= 4
+                ? 0.9
+                : 1.04,
       };
     });
   }, [visibleTeams, ringRadius, isRecap, activeTeamId]);
@@ -100,9 +109,11 @@ export function HubScene({
   useEffect(() => {
     const mesh = shadowsRef.current;
     if (!mesh) return;
-    for (let i = 0; i < Math.max(1, visibleTeams.length); i += 1) {
+    mesh.count = visibleTeams.length;
+    for (let i = 0; i < MAX_HUB_TEAMS; i += 1) {
       const slot = teamOffsets[i];
       if (!slot) {
+        _dummy.position.set(0, -10, 0);
         _dummy.scale.setScalar(0);
       } else {
         _dummy.position.set(slot.x, 0.015, slot.z);
@@ -169,7 +180,7 @@ export function HubScene({
     }
   });
 
-  const tableRadius = ringRadius + 0.92;
+  const tableRadius = ringRadius + 0.72;
   const turntableY = isMobile ? 0.55 : -0.55;
 
   return (
@@ -187,12 +198,10 @@ export function HubScene({
         </mesh>
 
         {/* Single InstancedMesh for all soft radial shadow discs (0 real-time shadow maps!) */}
-        {visibleTeams.length > 0 && (
-          <instancedMesh
-            ref={shadowsRef}
-            args={[shadowGeo, shadowMat, Math.max(1, visibleTeams.length)]}
-          />
-        )}
+        <instancedMesh
+          ref={shadowsRef}
+          args={[shadowGeo, shadowMat, MAX_HUB_TEAMS]}
+        />
 
         {/* Active Teams' 3D Sculpted Totems */}
         {visibleTeams.map((team, idx) => {

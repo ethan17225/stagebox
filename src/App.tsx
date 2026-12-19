@@ -232,7 +232,12 @@ export function App() {
   }, [activeRound?.lastAlphaBonusTriggeredAt, rules.alphaCompleteBonusPoints, pushToast, announce]);
 
   // Derived active team & standings
-  const activeTeams = matchTeams.length >= 2 ? matchTeams : hubTeams;
+  const isHubPhase = phase === 'HUB' || phase === 'SETUP';
+  const activeTeams = isHubPhase
+    ? hubTeams
+    : matchTeams.length >= 2
+      ? matchTeams
+      : hubTeams;
 
   const currentTeamId = useMemo(() => {
     if (phase === 'ROUND_ACTIVE' || phase === 'ROUND_PAUSED') {

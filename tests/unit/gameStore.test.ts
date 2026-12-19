@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_RULES_BY_MODE,
   DEFAULT_TEAMS,
+  STORAGE_KEYS,
   clearActiveMatchSnapshot,
+  loadLastRules,
 } from '@/persistence/localPrefs';
 import {
   recomputeRoundFromEvents,
@@ -393,5 +395,44 @@ describe('useGameStore FSM & deterministic scoring', () => {
     expect(resumed).toBe(true);
     expect(useGameStore.getState().phase).toBe('ROUND_PAUSED');
     expect(useGameStore.getState().activeRound?.events).toHaveLength(2);
+  });
+
+  it('defaults to unlimited passes, migrates legacy v1 rules, and allows 6+ consecutive passes', () => {
+    expect(DEFAULT_RULES_BY_MODE.CHARADES.passLimitPerRound).toBeNull();
+    expect(DEFAULT_RULES_BY_MODE.ALPHA_CLUES.passLimitPerRound).toBeNull();
+
+    // Simulate legacy v1 localStorage envelope with pass limits enabled
+    localStorage.setItem(
+      STORAGE_KEYS.lastRules,
+      JSON.stringify({
+        lastMode: 'CHARADES',
+        byMode: {
+          CHARADES: { ...DEFAULT_RULES_BY_MODE.CHARADES, passLimitPerRound: 3, roundDurationSec: 45 },
+          ALPHA_CLUES: { ...DEFAULT_RULES_BY_MODE.ALPHA_CLUES, passLimitPerRound: 2, roundDurationSec: 75 },
+        },
+      }),
+    );
+
+    const migratedCharades = loadLastRules('CHARADES');
+    expect(migratedCharades.passLimitPerRound).toBeNull();
+    expect(migratedCharades.roundDurationSec).toBe(45);
+
+    const migratedAlpha = loadLastRules('ALPHA_CLUES');
+    expect(migratedAlpha.passLimitPerRound).toBeNull();
+    expect(migratedAlpha.roundDurationSec).toBe(75);
+
+    const store = useGameStore.getState();
+    store.startMatch(TEAMS_2, {
+      mode: 'CHARADES',
+      roundsPerTeam: 1,
+      passLimitPerRound: DEFAULT_RULES_BY_MODE.CHARADES.passLimitPerRound,
+    });
+    store.beginRound();
+
+    for (let i = 0; i < 6; i += 1) {
+      const res = useGameStore.getState().registerPass({ nowMs: 1000 + i * 400 });
+      expect(res.ok, `Pass #${i + 1} should succeed`).toBe(true);
+    }
+    expect(useGameStore.getState().activeRound?.passesUsed).toBe(6);
   });
 });
