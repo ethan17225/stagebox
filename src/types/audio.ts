@@ -10,7 +10,9 @@ export type SfxId =
   | 'PODIUM_STEP'
   | 'DRUMROLL'
   | 'VICTORY_FANFARE'
-  | 'ALPHA_COMPLETE';
+  | 'ALPHA_COMPLETE'
+  | 'COUNTDOWN_TICK'
+  | 'COUNTDOWN_GO';
 
 export interface AudioSettings {
   masterVolume: number;

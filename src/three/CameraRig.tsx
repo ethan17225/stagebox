@@ -76,7 +76,17 @@ export function CameraRig({
     const preset = getPreset(phase, isMobile, isPortrait);
 
     const streakZoom =
-      (phase === 'ROUND_ACTIVE' || phase === 'ROUND_PAUSED') && streak >= 3 ? 0.96 : 1;
+      phase === 'ROUND_ACTIVE' || phase === 'ROUND_PAUSED'
+        ? streak >= 7
+          ? 0.91
+          : streak >= 5
+            ? 0.935
+            : streak >= 3
+              ? 0.96
+              : streak === 2
+                ? 0.985
+                : 1
+        : 1;
 
     const shake =
       phase === 'ROUND_ACTIVE' && isUrgent && !reducedMotion

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Check,
-  Flame,
   Languages,
   Pause,
   SkipForward,
@@ -10,6 +9,7 @@ import {
 } from 'lucide-react';
 import { TactileButton } from '@/components/ui';
 import { AlphaTrack } from './AlphaTrack';
+import { getFireStreakSpec } from './fireStreakConfig';
 import { SwipeCardSurface } from './SwipeCardSurface';
 import { UndoToast } from './UndoToast';
 import {
@@ -87,6 +87,7 @@ export function ActiveRoundOverlay({
   const colorMeta = TEAM_COLORS[team.colorId] ?? TEAM_COLORS.vermilion;
   const isUrgent = remainingMs > 0 && remainingMs <= 10_000;
   const isCritical = remainingMs > 0 && remainingMs <= 5_000;
+  const fireSpec = getFireStreakSpec(activeRound.currentStreak);
 
   const passesRemaining =
     rules.passLimitPerRound === null
@@ -112,6 +113,19 @@ export function ActiveRoundOverlay({
 
   return (
     <>
+      {/* Warm ambient fire glow vignette for hot streaks (yields to final-10s urgency) */}
+      {activeRound.currentStreak >= 3 && !isUrgent && !isPaused && (
+        <div
+          aria-hidden="true"
+          className="fire-screen-vignette"
+          style={{
+            opacity: 0.45 + fireSpec.intensity * 0.55,
+            boxShadow: `inset 0 0 ${Math.round(36 + fireSpec.intensity * 44)}px ${fireSpec.palette.glow}`,
+            background: `radial-gradient(ellipse at 50% 85%, ${fireSpec.palette.glowOuter} 0%, transparent 60%)`,
+          }}
+        />
+      )}
+
       {/* Final-10s urgency vignette */}
       <div
         aria-hidden="true"
@@ -144,13 +158,6 @@ export function ActiveRoundOverlay({
             >
               {roundPoints >= 0 ? `+${roundPoints}` : roundPoints}
             </span>
-
-            {activeRound.currentStreak >= 2 && (
-              <span className="tactile-pill shrink-0 bg-[var(--accent-gold)] px-2 py-1 text-[11px] font-extrabold text-[var(--ink-primary)] sm:px-2.5 sm:text-xs">
-                <Flame size={13} strokeWidth={2.75} aria-hidden="true" />
-                {activeRound.currentStreak}
-              </span>
-            )}
           </div>
 
           {/* Center Countdown Timer */}
@@ -257,6 +264,7 @@ export function ActiveRoundOverlay({
                 cardKey={cardKey}
                 mode={rules.mode}
                 activeLetter={activeRound.currentLetter}
+                streak={activeRound.currentStreak}
                 showVietnameseMeaning={showVietnameseMeaning}
                 passesRemaining={passesRemaining}
                 isLandscape
@@ -288,6 +296,7 @@ export function ActiveRoundOverlay({
                 cardKey={cardKey}
                 mode={rules.mode}
                 activeLetter={activeRound.currentLetter}
+                streak={activeRound.currentStreak}
                 showVietnameseMeaning={showVietnameseMeaning}
                 passesRemaining={passesRemaining}
                 isPaused={isPaused}

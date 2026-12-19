@@ -29,7 +29,7 @@ function hasOpenModalDialog(): boolean {
 
 /**
  * Global desktop keyboard shortcuts with strict input/dialog focus guards.
- * PrivacyCurtain handles hold-400ms on Space/Enter internally.
+ * PrivacyCurtain handles Space/Enter tap-to-start 3-2-1 countdown internally.
  */
 export function useKeyboardShortcuts({
   phase,

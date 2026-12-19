@@ -11,6 +11,9 @@ const _emerald = new THREE.Color('#12B76A');
 const _amber = new THREE.Color('#FF9F1C');
 const _gold = new THREE.Color('#FFB800');
 const _cobalt = new THREE.Color('#2E6BFF');
+const _fireOrange = new THREE.Color('#FF7A00');
+const _fireVermilion = new THREE.Color('#FF5A1F');
+const _fireSolar = new THREE.Color('#FFE680');
 const _tmpEmissive = new THREE.Color('#000000');
 const _black = new THREE.Color('#000000');
 
@@ -30,6 +33,7 @@ interface StarParticle {
 
 export interface WordCard3DProps {
   accentColor?: string;
+  streak?: number;
   reducedMotion?: boolean;
 }
 
@@ -37,7 +41,11 @@ export interface WordCard3DProps {
  * Chunky tactile 3D RoundedBox card slab synchronized at 60fps with
  * `cardGestureRef` drag/decision physics + a 16-star InstancedMesh burst.
  */
-export function WordCard3D({ accentColor = '#FF5A5F', reducedMotion = false }: WordCard3DProps) {
+export function WordCard3D({
+  accentColor = '#FF5A5F',
+  streak = 0,
+  reducedMotion = false,
+}: WordCard3DProps) {
   const cardRef = useRef<THREE.Group>(null);
   const rimMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const faceMatRef = useRef<THREE.MeshStandardMaterial>(null);
@@ -201,7 +209,7 @@ export function WordCard3D({ accentColor = '#FF5A5F', reducedMotion = false }: W
       grp.rotation.set(0, a.rotY, a.rotZ);
     }
 
-    // Emissive rim feedback (emerald on right, amber on left)
+    // Emissive rim feedback (emerald on right, amber on left, escalating fire glow on streak)
     const rimMat = rimMatRef.current;
     if (rimMat) {
       if (a.tintProgress > 0.02) {
@@ -209,6 +217,26 @@ export function WordCard3D({ accentColor = '#FF5A5F', reducedMotion = false }: W
         rimMat.emissive.copy(_tmpEmissive);
         rimMat.emissiveIntensity = a.tintProgress * 0.85;
         rimMat.color.lerpColors(accent, _tmpEmissive, a.tintProgress * 0.7);
+      } else if (streak >= 2) {
+        const flicker = reducedMotion ? 1 : 0.92 + Math.sin(t * 7.5) * 0.08;
+        if (streak >= 7) {
+          _tmpEmissive.copy(_fireVermilion);
+          rimMat.emissiveIntensity = 1.15 * flicker;
+          rimMat.color.lerpColors(accent, _fireSolar, 0.45);
+        } else if (streak >= 5) {
+          _tmpEmissive.copy(_fireVermilion);
+          rimMat.emissiveIntensity = 0.85 * flicker;
+          rimMat.color.lerpColors(accent, _fireOrange, 0.5);
+        } else if (streak >= 3) {
+          _tmpEmissive.copy(_fireOrange);
+          rimMat.emissiveIntensity = 0.5 * flicker;
+          rimMat.color.lerpColors(accent, _gold, 0.4);
+        } else {
+          _tmpEmissive.copy(_amber);
+          rimMat.emissiveIntensity = 0.22 * flicker;
+          rimMat.color.lerpColors(accent, _amber, 0.25);
+        }
+        rimMat.emissive.copy(_tmpEmissive);
       } else {
         rimMat.emissive.copy(_black);
         rimMat.emissiveIntensity = 0;
@@ -233,14 +261,32 @@ export function WordCard3D({ accentColor = '#FF5A5F', reducedMotion = false }: W
     if (roundBurstRef.seq !== lastBurstSeqRef.current) {
       lastBurstSeqRef.current = roundBurstRef.seq;
       if (roundBurstRef.kind === 'CORRECT' || roundBurstRef.kind === 'ALPHA') {
-        const burstColor = roundBurstRef.kind === 'ALPHA' ? _cobalt : _emerald;
-        starMat.color.copy(roundBurstRef.kind === 'ALPHA' ? _gold : _emerald);
+        const isHotStreak = roundBurstRef.kind === 'CORRECT' && streak >= 3;
+        const isInferno = roundBurstRef.kind === 'CORRECT' && streak >= 7;
+        const burstColor =
+          roundBurstRef.kind === 'ALPHA'
+            ? _cobalt
+            : isInferno
+              ? _fireSolar
+              : isHotStreak
+                ? _fireOrange
+                : _emerald;
+        starMat.color.copy(
+          roundBurstRef.kind === 'ALPHA'
+            ? _gold
+            : isInferno
+              ? _fireSolar
+              : isHotStreak
+                ? _gold
+                : _emerald
+        );
         starMat.emissive.copy(burstColor);
+        const speedBoost = isInferno ? 1.45 : isHotStreak ? 1.2 : 1;
         const stars = starStatesRef.current;
         for (let i = 0; i < STAR_COUNT; i += 1) {
           const s = stars[i];
           const angle = (i / STAR_COUNT) * Math.PI * 2 + Math.random() * 0.25;
-          const speed = 2.6 + Math.random() * 2.4;
+          const speed = (2.6 + Math.random() * 2.4) * speedBoost;
           s.active = true;
           s.age = 0;
           s.life = 0.65 + Math.random() * 0.25;
@@ -277,7 +323,8 @@ export function WordCard3D({ accentColor = '#FF5A5F', reducedMotion = false }: W
       s.pz += s.vz * delta;
       s.rot += s.vrot * delta;
       const pct = s.age / s.life;
-      const sc = Math.sin(pct * Math.PI) * (reducedMotion ? 0.65 : 1.15);
+      const streakScaleBoost = streak >= 7 ? 1.38 : streak >= 5 ? 1.24 : streak >= 3 ? 1.12 : 1;
+      const sc = Math.sin(pct * Math.PI) * (reducedMotion ? 0.65 : 1.15) * streakScaleBoost;
       _dummy.position.set(s.px, s.py, s.pz);
       _dummy.rotation.set(s.rot, s.rot * 0.7, 0);
       _dummy.scale.setScalar(Math.max(0.01, sc));

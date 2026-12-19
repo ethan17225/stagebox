@@ -283,7 +283,7 @@ export function App() {
     audioEngine.playCorrect(streak);
     triggerCardDecision('CORRECT');
     triggerRoundBurst('CORRECT');
-    haptics.correct();
+    haptics.streakHit(streak);
     if (res.event) {
       announce(`Correct: ${res.event.wordText}. Streak ${streak}.`);
     }

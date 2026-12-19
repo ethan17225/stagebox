@@ -1,17 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-async function holdRevealButton(page: Page) {
-  const btn = page.getByTestId('hold-to-reveal-btn');
+async function startRoundWithCountdown(page: Page) {
+  const btn = page.getByTestId('start-round-btn');
   await expect(btn).toBeVisible();
-  const box = await btn.boundingBox();
-  expect(box).not.toBeNull();
-  const x = box!.x + box!.width / 2;
-  const y = box!.y + box!.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  // Wait for active round overlay while holding (handles slower software WebGL FPS where dt is clamped to 80ms/frame)
+  await btn.click();
+  await expect(page.getByTestId('start-countdown')).toBeVisible({ timeout: 3_000 });
   await expect(page.getByTestId('active-round-overlay')).toBeVisible({ timeout: 8_000 });
-  await page.mouse.up().catch(() => {});
 }
 
 async function waitForTelemetry(page: Page, expectedScene?: string) {
@@ -148,13 +142,130 @@ test.describe('STAGEBOX E2E Suite', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('Privacy Curtain tap-to-start runs 3-2-1 countdown without leaking word and supports cancel', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    await page.getByRole('button', { name: /Quick Play/i }).click();
+    await expect(page.getByTestId('privacy-curtain')).toBeVisible();
+    await expect(page.getByTestId('start-round-btn')).toBeVisible();
+    await expect(page.getByTestId('secret-word-text')).toHaveCount(0);
+
+    // Start countdown -> shows 3 without revealing secret word -> Cancel aborts cleanly
+    await page.getByTestId('start-round-btn').click();
+    const countdownEl = page.getByTestId('start-countdown');
+    await expect(countdownEl).toContainText('3');
+    await expect(page.getByTestId('secret-word-text')).toHaveCount(0);
+
+    await page.getByTestId('cancel-countdown-btn').click();
+    await expect(page.getByTestId('start-round-btn')).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect(page.getByTestId('active-round-overlay')).toHaveCount(0);
+    await expect(page.getByTestId('secret-word-text')).toHaveCount(0);
+
+    // Start again -> 3 -> 2 -> 1 -> reveals active round & secret word
+    await page.getByTestId('start-round-btn').click();
+    await expect(countdownEl).toContainText('3');
+    await expect(page.getByTestId('secret-word-text')).toHaveCount(0);
+    await expect(countdownEl).toContainText('2', { timeout: 2_500 });
+    await expect(page.getByTestId('secret-word-text')).toHaveCount(0);
+    await expect(countdownEl).toContainText('1', { timeout: 2_500 });
+    await expect(page.getByTestId('secret-word-text')).toHaveCount(0);
+
+    await expect(page.getByTestId('active-round-overlay')).toBeVisible({ timeout: 4_000 });
+    await expect(page.getByTestId('secret-word-text')).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Escalating fire streak grows bigger and brighter across streak tiers and stays within WebGL caps', async ({
+    page,
+  }, testInfo) => {
+    const { consoleErrors, pageErrors } = trackErrors(page);
+
+    await page.getByRole('button', { name: /Quick Play/i }).click();
+    await startRoundWithCountdown(page);
+
+    const correctBtn = page.getByTestId('correct-btn');
+    const badge = page.getByTestId('fire-streak-badge');
+
+    // Streak 1 -> fire badge not shown yet (wait > ACTION_DEBOUNCE_MS = 320ms between clicks)
+    await correctBtn.click();
+    await page.waitForTimeout(380);
+    await expect(badge).toHaveCount(0);
+
+    // Streak 2 -> Tier 1
+    await correctBtn.click();
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveAttribute('data-streak', '2');
+    await expect(badge).toHaveAttribute('data-streak-tier', '1');
+    const scale2 = Number(await badge.getAttribute('data-streak-scale'));
+    const box2 = await badge.boundingBox();
+    expect(box2).not.toBeNull();
+    await page.waitForTimeout(380);
+
+    // Streak 3 -> Tier 2 (HOT!)
+    await correctBtn.click();
+    await expect(badge).toHaveAttribute('data-streak', '3');
+    await expect(badge).toHaveAttribute('data-streak-tier', '2');
+    await expect(badge).toContainText('HOT!');
+    const scale3 = Number(await badge.getAttribute('data-streak-scale'));
+    expect(scale3).toBeGreaterThan(scale2);
+    await page.waitForTimeout(380);
+
+    // Streak 5 -> Tier 3 (ON FIRE!)
+    await correctBtn.click();
+    await page.waitForTimeout(380);
+    await correctBtn.click();
+    await expect(badge).toHaveAttribute('data-streak', '5');
+    await expect(badge).toHaveAttribute('data-streak-tier', '3');
+    await expect(badge).toContainText('ON FIRE!');
+    const scale5 = Number(await badge.getAttribute('data-streak-scale'));
+    expect(scale5).toBeGreaterThan(scale3);
+    await page.waitForTimeout(380);
+
+    // Streak 7 -> Tier 4 (INFERNO!)
+    await correctBtn.click();
+    await page.waitForTimeout(380);
+    await correctBtn.click();
+    await expect(badge).toHaveAttribute('data-streak', '7');
+    await expect(badge).toHaveAttribute('data-streak-tier', '4');
+    await expect(badge).toContainText('INFERNO!');
+    const scale7 = Number(await badge.getAttribute('data-streak-scale'));
+    expect(scale7).toBeGreaterThan(scale5);
+
+    await page.waitForTimeout(320);
+    const box7 = await badge.boundingBox();
+    expect(box7).not.toBeNull();
+    expect(box7!.width).toBeGreaterThan(box2!.width);
+    expect(box7!.height).toBeGreaterThan(box2!.height);
+
+    // Verify WebGL caps remain intact even at streak 7
+    const roundTelemetry = await waitForTelemetry(page, 'ROUND');
+    expect(roundTelemetry?.calls).toBeLessThanOrEqual(35);
+    expect(roundTelemetry?.triangles).toBeLessThanOrEqual(25000);
+    if (testInfo.project.name === 'mobile-portrait') {
+      console.log('STREAK7_MOBILE_TELEMETRY=' + JSON.stringify(roundTelemetry));
+    }
+
+    // Passing resets the fire streak immediately
+    await page.waitForTimeout(380);
+    await page.getByTestId('pass-btn').click();
+    await expect(badge).toHaveCount(0);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('Default Quick Play shows single words only and allows 5+ unlimited passes', async ({
     page,
   }) => {
     const { consoleErrors, pageErrors } = trackErrors(page);
 
     await page.getByRole('button', { name: /Quick Play/i }).click();
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
 
     const wordEl = page.getByTestId('secret-word-text');
     await expect(wordEl).toBeVisible();
@@ -231,7 +342,7 @@ test.describe('STAGEBOX E2E Suite', () => {
     await expect(page.getByTestId('secret-word-text')).toHaveCount(0);
 
     // Hold reveal ~560ms -> Active Round
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
 
     const wordEl = page.getByTestId('secret-word-text');
     await expect(wordEl).toBeVisible();
@@ -285,7 +396,7 @@ test.describe('STAGEBOX E2E Suite', () => {
     // Continue to Team 2's curtain & turn
     await page.getByTestId('recap-continue-btn').click();
     await expect(page.getByTestId('privacy-curtain')).toBeVisible();
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
 
     // Team 2 scores 0 and lets timer expire
     await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
@@ -335,7 +446,7 @@ test.describe('STAGEBOX E2E Suite', () => {
 
     // Turn 1: Rocket Crew starts at A
     await expect(page.getByTestId('privacy-curtain')).toContainText('Starting at Letter A');
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
 
     await expect(page.getByTestId('secret-word-card').getByLabel('Letter A')).toBeVisible();
     await expect(page.getByTestId('secret-word-vi')).toHaveAttribute('lang', 'vi');
@@ -364,7 +475,7 @@ test.describe('STAGEBOX E2E Suite', () => {
     // Turn 2 (Round 1): Cobalt Ducks MUST still independently start at Letter A!
     await expect(page.getByTestId('privacy-curtain')).toContainText('Cobalt Ducks');
     await expect(page.getByTestId('privacy-curtain')).toContainText('Starting at Letter A');
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
     await expect(page.getByTestId('secret-word-card').getByLabel('Letter A')).toBeVisible();
 
     // Finish Cobalt Ducks turn (0 correct -> stays on A)
@@ -387,7 +498,7 @@ test.describe('STAGEBOX E2E Suite', () => {
     await expect(page.getByTestId('privacy-curtain')).toBeVisible();
 
     // Reveal to start active round (snapshot saved on turn transitions)
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
     await expect(page.getByTestId('active-round-overlay')).toBeVisible();
 
     // Score 1 word, then pause & reload
@@ -420,12 +531,12 @@ test.describe('STAGEBOX E2E Suite', () => {
     await clickDialogButton(setupDialog, /Start Match/i);
 
     // Team 1 scores 0 -> wait for recap
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
     await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
     await page.getByTestId('recap-continue-btn').click();
 
     // Team 2 scores 0 -> tie 0-0 -> TieResolutionPrompt
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
     await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
     await page.getByTestId('recap-continue-btn').click();
 
@@ -435,11 +546,13 @@ test.describe('STAGEBOX E2E Suite', () => {
 
     await page.getByTestId('co-champions-btn').click();
     await expect(page.getByTestId('podium-overlay')).toBeVisible();
-    const skipBtn = page.getByRole('button', { name: /Skip reveal/i });
-    if (await skipBtn.isVisible().catch(() => false)) {
-      await skipBtn.click();
-    }
-    await expect(page.getByTestId('winner-banner')).toContainText('Co-Champions!');
+    // Verifies reveal advances automatically without clicking "Skip reveal"
+    await expect(page.getByTestId('winner-banner')).toContainText('Co-Champions!', {
+      timeout: 8_000,
+    });
+    await expect(page.getByTestId('match-stats-card')).toBeVisible();
+    await expect(page.getByTestId('rematch-btn')).toBeVisible();
+    await expect(page.getByTestId('back-to-hub-btn')).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -456,12 +569,12 @@ test.describe('STAGEBOX E2E Suite', () => {
     await clickDialogButton(setupDialog, /Start Match/i);
 
     // Team 1 scores 0
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
     await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
     await page.getByTestId('recap-continue-btn').click();
 
     // Team 2 scores 0
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
     await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
     await page.getByTestId('recap-continue-btn').click();
 
@@ -470,7 +583,7 @@ test.describe('STAGEBOX E2E Suite', () => {
 
     // Enters Sudden-Death Tiebreaker curtain!
     await expect(page.getByTestId('privacy-curtain')).toContainText('Sudden-Death Tiebreaker');
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
     // Timer starts around 0:30
     await expect(page.getByTestId('round-timer')).toHaveText(/0:(30|29|28)/);
 
@@ -485,7 +598,7 @@ test.describe('STAGEBOX E2E Suite', () => {
     const { consoleErrors, pageErrors } = trackErrors(page);
 
     await page.getByRole('button', { name: /Quick Play/i }).click();
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
 
     await expect(page.getByTestId('pass-btn')).toBeVisible();
     await expect(page.getByTestId('correct-btn')).toBeVisible();
@@ -514,7 +627,7 @@ test.describe('STAGEBOX E2E Suite', () => {
 
     await expect(page.getByRole('heading', { name: /STAGEBOX/i })).toBeVisible();
     await page.getByRole('button', { name: /Quick Play/i }).click();
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
     await expect(page.getByTestId('secret-word-text')).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
@@ -543,7 +656,7 @@ test.describe('STAGEBOX E2E Suite', () => {
     report.CURTAIN = curtain;
 
     // 3. ROUND
-    await holdRevealButton(page);
+    await startRoundWithCountdown(page);
     const round = await waitForTelemetry(page, 'ROUND');
     report.ROUND = round;
 

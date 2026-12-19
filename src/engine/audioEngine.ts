@@ -282,6 +282,12 @@ export class AudioEngine {
       case 'VICTORY_FANFARE':
         this.playVictoryFanfare();
         break;
+      case 'COUNTDOWN_TICK':
+        this.playCountdownTick(value ?? 3);
+        break;
+      case 'COUNTDOWN_GO':
+        this.playCountdownGo();
+        break;
     }
   }
 
@@ -314,9 +320,37 @@ export class AudioEngine {
     this.scheduleTone(ctx, out, 'triangle', 520, 780, now + 0.015, 0.09, 0.22, 0.004);
   }
 
+  /** Crisp woodblock/marimba countdown beat (3 -> 440Hz, 2 -> 523.25Hz, 1 -> 659.25Hz) */
+  public playCountdownTick(step = 3): void {
+    const graph = this.getOutput();
+    if (!graph) return;
+    const { ctx, out, now } = graph;
+    const clamped = Math.max(1, Math.min(3, Math.round(step)));
+    const freqMap: Record<number, number> = {
+      3: 440.0,
+      2: 523.25,
+      1: 659.25,
+    };
+    const freq = freqMap[clamped] ?? 440.0;
+    this.scheduleTone(ctx, out, 'triangle', freq, freq * 1.04, now, 0.14, 0.28, 0.003);
+    this.scheduleTone(ctx, out, 'sine', freq * 2, freq * 1.92, now, 0.08, 0.1, 0.002);
+  }
+
+  /** Energetic start-of-round whoosh + rising octave bell snap */
+  public playCountdownGo(): void {
+    const graph = this.getOutput();
+    if (!graph) return;
+    const { ctx, out, now } = graph;
+    this.scheduleNoiseBurst(ctx, out, 'bandpass', 1800, 1.3, now, 0.1, 0.24);
+    this.scheduleTone(ctx, out, 'triangle', 783.99, 1046.5, now + 0.01, 0.16, 0.28, 0.004);
+    this.scheduleTone(ctx, out, 'sine', 1318.51, 1318.51, now + 0.055, 0.24, 0.2, 0.004);
+  }
+
   /**
    * Dual-oscillator marimba/bell climbing the C Major Pentatonic ladder.
    * At streak >= 3, layers a sparkling 5th (+7 semitones) 40ms later.
+   * At streak >= 5, adds a high octave shimmer + warm fiery noise whoosh.
+   * At streak >= 7, adds an upper fifth shimmer + richer ember whoosh.
    */
   public playCorrect(streak = 1): void {
     const graph = this.getOutput();
@@ -332,6 +366,16 @@ export class AudioEngine {
       const fifth = root * FIFTH_RATIO;
       this.scheduleTone(ctx, out, 'sine', fifth, fifth, now + 0.04, 0.26, 0.28, 0.004);
       this.scheduleTone(ctx, out, 'triangle', fifth * 2, fifth * 2, now + 0.04, 0.19, 0.12, 0.003);
+
+      if (streak >= 5) {
+        this.scheduleTone(ctx, out, 'sine', root * 2, root * 2, now + 0.075, 0.28, 0.22, 0.004);
+        this.scheduleNoiseBurst(ctx, out, 'bandpass', 1900, 1.2, now + 0.02, 0.13, 0.14);
+      }
+
+      if (streak >= 7) {
+        this.scheduleTone(ctx, out, 'triangle', fifth * 2, fifth * 2, now + 0.105, 0.3, 0.2, 0.004);
+        this.scheduleNoiseBurst(ctx, out, 'bandpass', 2400, 1.4, now + 0.04, 0.16, 0.18);
+      }
     }
   }
 

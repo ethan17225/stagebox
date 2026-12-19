@@ -4,12 +4,18 @@ import * as THREE from 'three';
 import type { AppPhase } from '@/types/game';
 
 const _bgCream = new THREE.Color('#FBF7EE');
+const _bgWarmAmber = new THREE.Color('#FFF1D6');
 const _bgTheater = new THREE.Color('#181924');
+const _keyDay = new THREE.Color('#FFF6E5');
+const _keyFire = new THREE.Color('#FFE2B8');
 const _rimCool = new THREE.Color('#CFE0FF');
 const _rimUrgent = new THREE.Color('#F04438');
-const _rimGold = new THREE.Color('#FFB800');
+const _rimAmber = new THREE.Color('#FF9F1C');
+const _rimOrange = new THREE.Color('#FF7A00');
+const _rimVermilion = new THREE.Color('#FF5A1F');
 const _tmpBg = new THREE.Color();
 const _tmpRim = new THREE.Color();
+const _tmpKey = new THREE.Color();
 
 export interface LightingRigProps {
   phase: AppPhase;
@@ -47,23 +53,43 @@ export function LightingRig({
     const rate = reducedMotion || !initializedRef.current ? 1 : 1 - Math.exp(-6 * delta);
     initializedRef.current = true;
 
-    const targetBg = isTheater ? _bgTheater : _bgCream;
-    if (!(scene.background instanceof THREE.Color)) {
-      scene.background = targetBg.clone();
+    const isHotRound = phase === 'ROUND_ACTIVE' && streak >= 2 && !isUrgent;
+    const warmFactor = isHotRound
+      ? streak >= 7
+        ? 0.35
+        : streak >= 5
+          ? 0.24
+          : streak >= 3
+            ? 0.14
+            : 0.06
+      : 0;
+
+    if (isTheater) {
+      _tmpBg.copy(_bgTheater);
     } else {
-      _tmpBg.copy(scene.background).lerp(targetBg, rate);
-      scene.background.copy(_tmpBg);
+      _tmpBg.copy(_bgCream).lerp(_bgWarmAmber, warmFactor);
+    }
+    if (!(scene.background instanceof THREE.Color)) {
+      scene.background = _tmpBg.clone();
+    } else {
+      scene.background.lerp(_tmpBg, rate);
     }
 
     if (ambientRef.current) {
-      const targetAmbient = isTheater ? 0.52 : 0.92;
+      const streakAmbient = isHotRound ? Math.min(0.18, (streak - 1) * 0.03) : 0;
+      const targetAmbient = (isTheater ? 0.52 : 0.92) + streakAmbient;
       ambientRef.current.intensity += (targetAmbient - ambientRef.current.intensity) * rate;
     }
 
     if (keyRef.current) {
-      const streakBoost = streak >= 3 && phase === 'ROUND_ACTIVE' ? 0.35 : 0;
+      const streakBoost =
+        phase === 'ROUND_ACTIVE' && streak >= 2
+          ? Math.min(0.8, 0.14 + (streak - 2) * 0.13)
+          : 0;
       const targetKey = (isTheater ? 1.55 : 1.35) + streakBoost;
       keyRef.current.intensity += (targetKey - keyRef.current.intensity) * rate;
+      _tmpKey.copy(_keyDay).lerp(_keyFire, warmFactor * 1.4);
+      keyRef.current.color.lerp(_tmpKey, rate);
     }
 
     if (rimRef.current) {
@@ -74,9 +100,14 @@ export function LightingRig({
         _tmpRim.copy(_rimCool).lerp(_rimUrgent, pulse);
         rimRef.current.color.copy(_tmpRim);
         rimRef.current.intensity = 1.1 + pulse * 1.1;
-      } else if (streak >= 3 && phase === 'ROUND_ACTIVE') {
-        rimRef.current.color.lerp(_rimGold, rate);
-        rimRef.current.intensity += (1.35 - rimRef.current.intensity) * rate;
+      } else if (streak >= 2 && phase === 'ROUND_ACTIVE') {
+        const flicker = reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 7.2) * 0.08;
+        const targetRimColor =
+          streak >= 5 ? _rimVermilion : streak >= 3 ? _rimOrange : _rimAmber;
+        const targetRimIntensity =
+          streak >= 7 ? 1.85 : streak >= 5 ? 1.6 : streak >= 3 ? 1.35 : 1.05;
+        rimRef.current.color.lerp(targetRimColor, rate);
+        rimRef.current.intensity += (targetRimIntensity + flicker - rimRef.current.intensity) * rate;
       } else {
         rimRef.current.color.lerp(_rimCool, rate);
         rimRef.current.intensity += ((isTheater ? 1.05 : 0.72) - rimRef.current.intensity) * rate;

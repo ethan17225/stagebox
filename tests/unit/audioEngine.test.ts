@@ -234,6 +234,39 @@ describe('audioEngine', () => {
     audioEngine.playCorrect(6);
     const oscs6 = ctx.createdOscillators.slice(start6);
     expect(oscs6[0].frequency.setValueAtTime).toHaveBeenCalledWith(1046.5, expect.any(Number));
+    // Streak >= 5 adds an extra high octave sparkle oscillator (5 total)
+    expect(oscs6.length).toBe(5);
+  });
+
+  it('plays countdown ticks, countdown go, and high-streak shimmer/whoosh layers', () => {
+    audioEngine.unlock();
+    const ctx = activeMockCtx!;
+
+    const oscBeforeTick = ctx.createdOscillators.length;
+    audioEngine.playCountdownTick(3);
+    audioEngine.playCountdownTick(2);
+    audioEngine.playCountdownTick(1);
+    audioEngine.play('COUNTDOWN_TICK', 3);
+    expect(ctx.createdOscillators.length).toBeGreaterThan(oscBeforeTick + 4);
+
+    const oscBeforeGo = ctx.createdOscillators.length;
+    const noiseBeforeGo = ctx.createdBufferSources.length;
+    audioEngine.playCountdownGo();
+    audioEngine.play('COUNTDOWN_GO');
+    expect(ctx.createdOscillators.length).toBeGreaterThan(oscBeforeGo);
+    expect(ctx.createdBufferSources.length).toBeGreaterThan(noiseBeforeGo);
+
+    const oscBefore5 = ctx.createdOscillators.length;
+    const noiseBefore5 = ctx.createdBufferSources.length;
+    audioEngine.playCorrect(5);
+    expect(ctx.createdOscillators.length - oscBefore5).toBe(5);
+    expect(ctx.createdBufferSources.length - noiseBefore5).toBe(1);
+
+    const oscBefore7 = ctx.createdOscillators.length;
+    const noiseBefore7 = ctx.createdBufferSources.length;
+    audioEngine.playCorrect(7);
+    expect(ctx.createdOscillators.length - oscBefore7).toBe(6);
+    expect(ctx.createdBufferSources.length - noiseBefore7).toBe(2);
   });
 
   it('executes every procedural SFX method cleanly without throwing', () => {

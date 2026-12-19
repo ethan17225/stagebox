@@ -4,12 +4,15 @@ import { motion } from 'motion/react';
 import { Check, SkipForward } from 'lucide-react';
 import { cardGestureRef } from '@/three/stageSignals';
 import type { Difficulty, GameMode, WordEntry } from '@/types/game';
+import { FireStreakBadge } from './FireStreakBadge';
+import { getFireStreakSpec } from './fireStreakConfig';
 
 export interface SwipeCardSurfaceProps {
   word: WordEntry | null;
   cardKey: string;
   mode: GameMode;
   activeLetter?: string;
+  streak?: number;
   showVietnameseMeaning: boolean;
   passesRemaining: number | null;
   isLandscape?: boolean;
@@ -19,6 +22,16 @@ export interface SwipeCardSurfaceProps {
   onSwipePass: () => void;
   onPassBlocked: () => void;
 }
+
+const EMBER_SEEDS = Array.from({ length: 20 }, (_, i) => ({
+  leftPct: 6 + ((i * 37) % 88),
+  bottomPx: 4 + ((i * 19) % 28),
+  sizePx: 4 + (i % 4) * 2,
+  dxPx: (((i * 29) % 44) - 22),
+  risePx: -(68 + ((i * 23) % 72)),
+  durSec: (0.95 + (i % 5) * 0.22).toFixed(2),
+  delaySec: (-((i * 17) % 100) / 70).toFixed(2),
+}));
 
 const DIFFICULTY_STYLES: Record<Difficulty, { bg: string; fg: string; label: string }> = {
   EASY: {
@@ -50,6 +63,7 @@ export function SwipeCardSurface({
   cardKey,
   mode,
   activeLetter,
+  streak = 0,
   showVietnameseMeaning,
   passesRemaining,
   isLandscape = false,
@@ -127,6 +141,8 @@ export function SwipeCardSurface({
   const isSwipingRight = dragVisual.progress > 0.08;
   const isSwipingLeft = dragVisual.progress < -0.08;
   const passBlockedSwipe = isSwipingLeft && passesRemaining === 0;
+  const fireSpec = getFireStreakSpec(streak);
+  const hasFire = fireSpec.active && !isPaused;
 
   const rotateDeg = reducedMotion ? 0 : dragVisual.x * 0.04;
   const cardBorderColor = isSwipingRight
@@ -135,7 +151,24 @@ export function SwipeCardSurface({
       ? 'var(--action-urgent)'
       : isSwipingLeft
         ? 'var(--action-pass)'
-        : 'var(--ink-primary)';
+        : hasFire && fireSpec.tier >= 2
+          ? fireSpec.palette.border
+          : 'var(--ink-primary)';
+
+  const baseShadow = isSwipingRight
+    ? '0 10px 0 var(--action-correct-shadow)'
+    : passBlockedSwipe
+      ? '0 10px 0 var(--action-urgent-shadow)'
+      : isSwipingLeft
+        ? '0 10px 0 var(--action-pass-shadow)'
+        : hasFire && fireSpec.tier >= 2
+          ? `0 10px 0 ${fireSpec.palette.shadow}`
+          : '0 10px 0 var(--ink-shadow)';
+
+  const cardBoxShadow =
+    hasFire && !isSwipingRight && !isSwipingLeft
+      ? `${baseShadow}, 0 0 ${fireSpec.glowPx}px ${fireSpec.palette.glow}, 0 0 ${Math.round(fireSpec.glowPx * 1.7)}px ${fireSpec.palette.glowOuter}`
+      : baseShadow;
 
   const difficultyMeta = word ? DIFFICULTY_STYLES[word.difficulty] : DIFFICULTY_STYLES.MEDIUM;
   const displayLetter = mode === 'ALPHA_CLUES' ? (word?.letter ?? activeLetter) : undefined;
@@ -175,122 +208,171 @@ export function SwipeCardSurface({
         <span>{passBlockedSwipe ? 'NO PASSES' : 'PASS'}</span>
       </div>
 
-      {/* Physical tactile secret word card */}
-      <motion.div
-        key={cardKey}
-        initial={reducedMotion ? false : { opacity: 0.4, scale: 0.93, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-        className={`tactile-card relative flex w-full flex-col items-center justify-center overflow-hidden bg-[var(--surface-card)] text-center ${
-          isLandscape
-            ? 'min-h-[150px] max-h-[230px] max-w-xl px-5 py-4'
-            : 'min-h-[260px] px-5 py-8 sm:min-h-[340px] sm:px-10 sm:py-12 lg:min-h-[390px]'
+      {/* Non-clipping frame for FireStreakBadge & rising ember sparks */}
+      <div
+        className={`relative flex w-full justify-center ${
+          isLandscape ? 'max-w-xl' : ''
         }`}
-        style={{
-          borderColor: cardBorderColor,
-          transform: dragVisual.active
-            ? `translate3d(${dragVisual.x}px, 0, 0) rotate(${rotateDeg}deg)`
-            : undefined,
-          transition: dragVisual.active
-            ? 'border-color 80ms ease'
-            : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease',
-          boxShadow: isSwipingRight
-            ? '0 10px 0 var(--action-correct-shadow)'
-            : passBlockedSwipe
-              ? '0 10px 0 var(--action-urgent-shadow)'
-              : isSwipingLeft
-                ? '0 10px 0 var(--action-pass-shadow)'
-                : '0 10px 0 var(--ink-shadow)',
-        }}
-        data-testid="secret-word-card"
       >
-        {/* Subtle top rim tint matching swipe intent */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-2"
-          style={{
-            backgroundColor: isSwipingRight
-              ? 'var(--action-correct)'
-              : passBlockedSwipe
-                ? 'var(--action-urgent)'
-                : isSwipingLeft
-                  ? 'var(--action-pass)'
-                  : mode === 'ALPHA_CLUES'
-                    ? 'var(--accent-alpha)'
-                    : 'var(--accent-charades)',
-          }}
-        />
+        {hasFire && (
+          <FireStreakBadge
+            streak={streak}
+            isLandscape={isLandscape}
+            reducedMotion={reducedMotion}
+          />
+        )}
 
-        {/* Top chips: optional Game 2 Letter Badge + Category & Difficulty */}
-        <div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2 sm:mb-6">
-          <div className="flex items-center gap-2">
-            {displayLetter && (
+        {hasFire && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20 overflow-visible"
+          >
+            {EMBER_SEEDS.slice(0, fireSpec.emberCount).map((ember, idx) => (
               <span
-                className="font-display inline-flex h-10 w-10 items-center justify-center rounded-xl border-[2.5px] border-[var(--ink-primary)] bg-[var(--accent-gold)] text-2xl font-extrabold text-[var(--ink-primary)] shadow-[0_3px_0_var(--ink-shadow)] sm:h-12 sm:w-12 sm:text-3xl"
-                aria-label={`Letter ${displayLetter}`}
-              >
-                {displayLetter}
-              </span>
-            )}
-            {word?.category && (
-              <span className="rounded-full border-[2px] border-[var(--ink-primary)]/20 bg-[var(--surface-muted)] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[var(--ink-secondary)]">
-                {word.category}
-              </span>
-            )}
+                key={`ember-${idx}`}
+                className="fire-ember-particle"
+                style={{
+                  left: `${ember.leftPct}%`,
+                  bottom: `${ember.bottomPx}px`,
+                  width: `${ember.sizePx}px`,
+                  height: `${ember.sizePx}px`,
+                  background:
+                    idx % 3 === 0
+                      ? fireSpec.palette.core
+                      : idx % 2 === 0
+                        ? fireSpec.palette.mid
+                        : fireSpec.palette.outer,
+                  boxShadow: `0 0 ${ember.sizePx * 2}px ${fireSpec.palette.glow}`,
+                  opacity: reducedMotion ? 0.55 : undefined,
+                  ['--ember-dx' as string]: `${ember.dxPx}px`,
+                  ['--ember-rise' as string]: `${isLandscape ? Math.round(ember.risePx * 0.65) : ember.risePx}px`,
+                  ['--ember-dur' as string]: `${ember.durSec}s`,
+                  ['--ember-delay' as string]: `${ember.delaySec}s`,
+                }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Physical tactile secret word card */}
+        <motion.div
+          key={cardKey}
+          initial={reducedMotion ? false : { opacity: 0.4, scale: 0.93, y: 12 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+          className={`tactile-card relative flex w-full flex-col items-center justify-center overflow-hidden bg-[var(--surface-card)] text-center ${
+            isLandscape
+              ? 'min-h-[150px] max-h-[230px] max-w-xl px-5 py-4'
+              : 'min-h-[260px] px-5 py-8 sm:min-h-[340px] sm:px-10 sm:py-12 lg:min-h-[390px]'
+          }`}
+          style={{
+            borderColor: cardBorderColor,
+            transform: dragVisual.active
+              ? `translate3d(${dragVisual.x}px, 0, 0) rotate(${rotateDeg}deg)`
+              : undefined,
+            transition: dragVisual.active
+              ? 'border-color 80ms ease'
+              : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease, box-shadow 220ms ease',
+            boxShadow: cardBoxShadow,
+          }}
+          data-testid="secret-word-card"
+        >
+          {/* Subtle top rim tint matching swipe intent or escalating fire gradient */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 top-0 ${
+              hasFire && fireSpec.tier >= 3 && !isSwipingRight && !isSwipingLeft
+                ? 'fire-rim-animated h-3'
+                : hasFire && !isSwipingRight && !isSwipingLeft
+                  ? 'h-2.5'
+                  : 'h-2'
+            }`}
+            style={{
+              background: isSwipingRight
+                ? 'var(--action-correct)'
+                : passBlockedSwipe
+                  ? 'var(--action-urgent)'
+                  : isSwipingLeft
+                    ? 'var(--action-pass)'
+                    : hasFire
+                      ? fireSpec.palette.rimGradient
+                      : mode === 'ALPHA_CLUES'
+                        ? 'var(--accent-alpha)'
+                        : 'var(--accent-charades)',
+            }}
+          />
+
+          {/* Top chips: optional Game 2 Letter Badge + Category & Difficulty */}
+          <div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2 sm:mb-6">
+            <div className="flex items-center gap-2">
+              {displayLetter && (
+                <span
+                  className="font-display inline-flex h-10 w-10 items-center justify-center rounded-xl border-[2.5px] border-[var(--ink-primary)] bg-[var(--accent-gold)] text-2xl font-extrabold text-[var(--ink-primary)] shadow-[0_3px_0_var(--ink-shadow)] sm:h-12 sm:w-12 sm:text-3xl"
+                  aria-label={`Letter ${displayLetter}`}
+                >
+                  {displayLetter}
+                </span>
+              )}
+              {word?.category && (
+                <span className="rounded-full border-[2px] border-[var(--ink-primary)]/20 bg-[var(--surface-muted)] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[var(--ink-secondary)]">
+                  {word.category}
+                </span>
+              )}
+            </div>
+
+            <span
+              className="rounded-full border-[2px] border-[var(--ink-primary)] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider"
+              style={{
+                backgroundColor: difficultyMeta.bg,
+                color: difficultyMeta.fg,
+              }}
+            >
+              {difficultyMeta.label}
+            </span>
           </div>
 
-          <span
-            className="rounded-full border-[2px] border-[var(--ink-primary)] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider"
-            style={{
-              backgroundColor: difficultyMeta.bg,
-              color: difficultyMeta.fg,
-            }}
-          >
-            {difficultyMeta.label}
-          </span>
-        </div>
-
-        {/* Fluid Living-Room Secret Word Typography (masked while paused) */}
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 sm:gap-3">
-          {isPaused ? (
-            <>
-              <h2
-                className="font-display max-w-full font-extrabold leading-tight tracking-tight text-[var(--ink-muted)]"
-                style={{ fontSize: 'var(--text-secret-word-long)' }}
-                data-testid="secret-word-text"
-              >
-                Paused — Word Hidden
-              </h2>
-              <p className="text-sm font-bold text-[var(--ink-muted)]">
-                Resume when everyone is ready.
-              </p>
-            </>
-          ) : (
-            <>
-              <h2
-                className="font-display max-w-full break-words font-extrabold leading-[1.03] tracking-tight text-[var(--ink-primary)]"
-                style={{
-                  fontSize: word ? getWordFontSize(word.text) : 'var(--text-secret-word-medium)',
-                }}
-                data-testid="secret-word-text"
-              >
-                {word ? word.text : 'Deck Ready'}
-              </h2>
-
-              {showVietnameseMeaning && word?.meaningVi && (
-                <p
-                  lang="vi"
-                  className="max-w-full font-semibold leading-snug text-[var(--ink-muted)]"
-                  style={{ fontSize: 'var(--text-meaning-vi)' }}
-                  data-testid="secret-word-vi"
+          {/* Fluid Living-Room Secret Word Typography (masked while paused) */}
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 sm:gap-3">
+            {isPaused ? (
+              <>
+                <h2
+                  className="font-display max-w-full font-extrabold leading-tight tracking-tight text-[var(--ink-muted)]"
+                  style={{ fontSize: 'var(--text-secret-word-long)' }}
+                  data-testid="secret-word-text"
                 >
-                  {word.meaningVi}
+                  Paused — Word Hidden
+                </h2>
+                <p className="text-sm font-bold text-[var(--ink-muted)]">
+                  Resume when everyone is ready.
                 </p>
-              )}
-            </>
-          )}
-        </div>
-      </motion.div>
+              </>
+            ) : (
+              <>
+                <h2
+                  className="font-display max-w-full break-words font-extrabold leading-[1.03] tracking-tight text-[var(--ink-primary)]"
+                  style={{
+                    fontSize: word ? getWordFontSize(word.text) : 'var(--text-secret-word-medium)',
+                  }}
+                  data-testid="secret-word-text"
+                >
+                  {word ? word.text : 'Deck Ready'}
+                </h2>
+
+                {showVietnameseMeaning && word?.meaningVi && (
+                  <p
+                    lang="vi"
+                    className="max-w-full font-semibold leading-snug text-[var(--ink-muted)]"
+                    style={{ fontSize: 'var(--text-meaning-vi)' }}
+                    data-testid="secret-word-vi"
+                  >
+                    {word.meaningVi}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        </motion.div>
+      </div>
     </div>
   );
 }
