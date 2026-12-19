@@ -32,10 +32,10 @@ export function PodiumOverlay({
   onBackToHub,
 }: PodiumOverlayProps) {
   const timersRef = useRef<number[]>([]);
-  const timelineStartedRef = useRef(false);
+  const finishedRef = useRef(false);
   const beatAudioFiredRef = useRef<Set<number>>(new Set());
 
-  const { winners, secondPlace, thirdPlace, showThird } = useMemo(() => {
+  const { winners, secondPlace, thirdPlace, showSecond, showThird } = useMemo(() => {
     const sorted = [...standings].sort((a, b) => a.rank - b.rank || b.score - a.score);
     const first = isCoChampions
       ? sorted.filter((s) => s.rank === 1)
@@ -43,11 +43,14 @@ export function PodiumOverlay({
         ? [sorted[0]]
         : [];
     const rest = sorted.filter((s) => !first.some((w) => w.teamId === s.teamId));
+    const second = rest[0] ?? null;
+    const third = rest[1] ?? null;
     return {
       winners: first,
-      secondPlace: rest[0] ?? null,
-      thirdPlace: rest[1] ?? null,
-      showThird: rest[1] !== null && standings.length >= 3,
+      secondPlace: second,
+      thirdPlace: third,
+      showSecond: second !== null,
+      showThird: third !== null && standings.length >= 3,
     };
   }, [standings, isCoChampions]);
 
@@ -58,24 +61,31 @@ export function PodiumOverlay({
     timersRef.current = [];
   };
 
-  // Run exact 4-beat Kahoot reveal timeline once per mount
+  // Run exact 4-beat Kahoot reveal timeline safely under React StrictMode
   useEffect(() => {
-    if (timelineStartedRef.current) return;
-    timelineStartedRef.current = true;
-    beatAudioFiredRef.current.clear();
+    if (finishedRef.current) return;
+
+    let cancelled = false;
+    clearTimers();
 
     const fireFinal = () => {
-      if (beatAudioFiredRef.current.has(4)) return;
-      beatAudioFiredRef.current.add(4);
+      if (cancelled || finishedRef.current) return;
+      finishedRef.current = true;
       onBeatChange(4);
-      audioEngine.playVictoryFanfare();
-      triggerConfettiBurst();
-      haptics.victory();
+      if (!beatAudioFiredRef.current.has(4)) {
+        beatAudioFiredRef.current.add(4);
+        audioEngine.playVictoryFanfare();
+        triggerConfettiBurst();
+        haptics.victory();
+      }
     };
 
     if (reducedMotion) {
       timersRef.current.push(window.setTimeout(fireFinal, 180));
-      return clearTimers;
+      return () => {
+        cancelled = true;
+        clearTimers();
+      };
     }
 
     onBeatChange(0);
@@ -83,6 +93,7 @@ export function PodiumOverlay({
     if (showThird) {
       timersRef.current.push(
         window.setTimeout(() => {
+          if (cancelled || finishedRef.current) return;
           onBeatChange(1);
           if (!beatAudioFiredRef.current.has(1)) {
             beatAudioFiredRef.current.add(1);
@@ -93,33 +104,44 @@ export function PodiumOverlay({
       );
     }
 
-    timersRef.current.push(
-      window.setTimeout(() => {
-        onBeatChange(2);
-        if (!beatAudioFiredRef.current.has(2)) {
-          beatAudioFiredRef.current.add(2);
-          audioEngine.playPodiumStep(2);
-          haptics.tap();
-        }
-      }, 2200)
-    );
+    if (showSecond) {
+      const secondAt = showThird ? 2200 : 800;
+      timersRef.current.push(
+        window.setTimeout(() => {
+          if (cancelled || finishedRef.current) return;
+          onBeatChange(2);
+          if (!beatAudioFiredRef.current.has(2)) {
+            beatAudioFiredRef.current.add(2);
+            audioEngine.playPodiumStep(2);
+            haptics.tap();
+          }
+        }, secondAt)
+      );
+    }
+
+    const drumrollAt = showSecond ? (showThird ? 3800 : 2400) : 800;
 
     timersRef.current.push(
       window.setTimeout(() => {
+        if (cancelled || finishedRef.current) return;
         onBeatChange(3);
         if (!beatAudioFiredRef.current.has(3)) {
           beatAudioFiredRef.current.add(3);
           audioEngine.playDrumroll();
         }
-      }, 3800)
+      }, drumrollAt)
     );
 
-    timersRef.current.push(window.setTimeout(fireFinal, 5400));
+    timersRef.current.push(window.setTimeout(fireFinal, drumrollAt + 1600));
 
-    return clearTimers;
-  }, [onBeatChange, reducedMotion, showThird]);
+    return () => {
+      cancelled = true;
+      clearTimers();
+    };
+  }, [onBeatChange, reducedMotion, showThird, showSecond]);
 
   const handleSkipReveal = () => {
+    finishedRef.current = true;
     clearTimers();
     if (!beatAudioFiredRef.current.has(4)) {
       beatAudioFiredRef.current.add(4);
@@ -156,8 +178,14 @@ export function PodiumOverlay({
             >
               <span className="tactile-pill border-[var(--accent-gold)]/70 bg-[var(--stage-theater-soft)] px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-[var(--accent-gold)] shadow-[0_3px_0_#0B0C12]">
                 {podiumBeat === 0 && 'Lights down…'}
-                {podiumBeat === 1 && thirdPlace && `3rd Place: ${thirdPlace.name}`}
-                {podiumBeat === 2 && secondPlace && `2nd Place: ${secondPlace.name}`}
+                {podiumBeat === 1 &&
+                  (thirdPlace
+                    ? `${thirdPlace.rank === 2 ? '2nd Place (Tied)' : '3rd Place'}: ${thirdPlace.name}`
+                    : 'Lights down…')}
+                {podiumBeat === 2 &&
+                  (secondPlace
+                    ? `${secondPlace.isTied && secondPlace.rank === 2 ? '2nd Place (Tied)' : '2nd Place'}: ${secondPlace.name}`
+                    : 'Drumroll please…')}
                 {podiumBeat === 3 && 'Drumroll please…'}
               </span>
 
@@ -181,18 +209,10 @@ export function PodiumOverlay({
         </AnimatePresence>
 
         {/* Ranked Place Badges appearing on reveal beats */}
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {showThird && thirdPlace && podiumBeat >= 1 && (
-            <span
-              className="tactile-pill px-3 py-1 text-xs font-extrabold shadow-[0_3px_0_#0B0C12]"
-              style={{
-                backgroundColor: '#CD7F32',
-                color: '#1B1A24',
-              }}
-            >
-              3rd • {thirdPlace.name} ({thirdPlace.score})
-            </span>
-          )}
+        <div
+          className="flex flex-wrap items-center justify-center gap-2"
+          data-testid="podium-standings"
+        >
           {secondPlace && podiumBeat >= 2 && (
             <span
               className="tactile-pill px-3 py-1 text-xs font-extrabold shadow-[0_3px_0_#0B0C12]"
@@ -201,7 +221,18 @@ export function PodiumOverlay({
                 color: '#1B1A24',
               }}
             >
-              2nd • {secondPlace.name} ({secondPlace.score})
+              {secondPlace.isTied && secondPlace.rank === 2 ? '2nd (Tied)' : '2nd'} • {secondPlace.name} ({secondPlace.score})
+            </span>
+          )}
+          {showThird && thirdPlace && podiumBeat >= 1 && (
+            <span
+              className="tactile-pill px-3 py-1 text-xs font-extrabold shadow-[0_3px_0_#0B0C12]"
+              style={{
+                backgroundColor: '#CD7F32',
+                color: '#1B1A24',
+              }}
+            >
+              {thirdPlace.rank === 2 ? '2nd (Tied)' : '3rd'} • {thirdPlace.name} ({thirdPlace.score})
             </span>
           )}
           {isFinal &&
