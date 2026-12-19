@@ -29,7 +29,7 @@ export function SegmentedControl<T extends string | number>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={`inline-flex flex-wrap gap-1.5 rounded-2xl border-[2.5px] border-[var(--ink-primary)] bg-[var(--surface-muted)] p-1 ${
+      className={`inline-flex flex-wrap gap-1 rounded-2xl border-[2px] border-[var(--ink-primary)]/80 bg-[var(--surface-muted)] p-1 ${
         fullWidth ? 'w-full' : ''
       }`}
     >
@@ -45,8 +45,8 @@ export function SegmentedControl<T extends string | number>({
               size === 'sm' ? 'min-h-[36px] px-2.5 py-1.5 text-sm' : 'min-h-[42px] px-3.5 py-2 text-sm'
             } ${
               active
-                ? 'border-[2px] border-[var(--ink-primary)] text-white shadow-[0_3px_0_var(--ink-shadow)]'
-                : 'border-[2px] border-transparent text-[var(--ink-secondary)] hover:bg-white/60'
+                ? 'border border-[var(--ink-primary)]/70 text-white shadow-[0_2px_0_rgba(21,20,31,0.35)]'
+                : 'border border-transparent text-[var(--ink-secondary)] hover:bg-white/70'
             }`}
             style={
               active

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { motion } from 'motion/react';
 import { Check, SkipForward } from 'lucide-react';
-import { cardGestureRef } from '@/stage/stageSignals';
+import { cardGestureRef } from '@/engine/fxSignals';
 import type { Difficulty, GameMode, WordEntry } from '@/types/game';
 import { FireStreakBadge } from './FireStreakBadge';
 import { getFireStreakSpec } from './fireStreakConfig';
@@ -211,29 +211,29 @@ export function SwipeCardSurface({
       className="swipe-stage relative flex w-full max-w-3xl flex-1 items-center justify-center px-2"
       data-testid="swipe-card-stage"
     >
-      {/* Edge feedback overlays scaling smoothly with drag distance */}
+      {/* Edge rubber-stamp feedback overlays scaling smoothly with drag distance */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-2 top-1/2 z-20 flex -translate-y-1/2 items-center gap-1.5 rounded-full border-[3px] border-[var(--ink-primary)] bg-[var(--action-correct)] px-4 py-2 text-sm font-extrabold text-white shadow-[0_4px_0_var(--action-correct-shadow)]"
+        className="pointer-events-none absolute right-2 top-1/2 z-20 flex items-center gap-1.5 rounded-2xl border-[3px] border-[var(--ink-primary)] bg-[var(--action-correct)] px-4 py-2 font-display text-base font-extrabold tracking-wide text-white uppercase shadow-[0_4px_0_var(--action-correct-shadow)]"
         style={{
-          opacity: isSwipingRight ? Math.min(1, absProgress * 1.4) : 0,
-          transform: `translateY(-50%) scale(${0.8 + absProgress * 0.3})`,
+          opacity: isSwipingRight ? Math.min(1, absProgress * 1.45) : 0,
+          transform: `translateY(-50%) rotate(8deg) scale(${0.86 + absProgress * 0.24})`,
         }}
       >
-        <Check size={20} strokeWidth={3} />
-        <span>GOT IT</span>
+        <Check size={20} strokeWidth={3.5} />
+        <span>GOT IT!</span>
       </div>
 
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute left-2 top-1/2 z-20 flex -translate-y-1/2 items-center gap-1.5 rounded-full border-[3px] border-[var(--ink-primary)] px-4 py-2 text-sm font-extrabold shadow-[0_4px_0_var(--ink-shadow)] ${
+        className={`pointer-events-none absolute left-2 top-1/2 z-20 flex items-center gap-1.5 rounded-2xl border-[3px] border-[var(--ink-primary)] px-4 py-2 font-display text-base font-extrabold tracking-wide uppercase shadow-[0_4px_0_var(--ink-shadow)] ${
           passBlockedSwipe
             ? 'bg-[var(--action-urgent)] text-white'
             : 'bg-[var(--action-pass)] text-[var(--ink-primary)]'
         }`}
         style={{
-          opacity: isSwipingLeft ? Math.min(1, absProgress * 1.4) : 0,
-          transform: `translateY(-50%) scale(${0.8 + absProgress * 0.3})`,
+          opacity: isSwipingLeft ? Math.min(1, absProgress * 1.45) : 0,
+          transform: `translateY(-50%) rotate(-8deg) scale(${0.86 + absProgress * 0.24})`,
         }}
       >
         <SkipForward size={20} strokeWidth={3} />
@@ -340,12 +340,12 @@ export function SwipeCardSurface({
         {/* Physical tactile secret word card */}
         <motion.div
           key={cardKey}
-          initial={reducedMotion ? false : { opacity: 0.4, scale: 0.93, y: 12 }}
+          initial={reducedMotion ? false : { opacity: 0.4, scale: 0.94, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 420, damping: 28 }}
           className={`tactile-card relative flex w-full flex-col items-center justify-center overflow-hidden bg-[var(--surface-card)] text-center ${
             isLandscape
-              ? 'min-h-[150px] max-h-[230px] max-w-xl px-5 py-4'
+              ? 'min-h-[136px] max-h-[198px] max-w-xl px-5 py-3'
               : 'min-h-[260px] px-5 py-8 sm:min-h-[340px] sm:px-10 sm:py-12 lg:min-h-[390px]'
           }`}
           style={{

@@ -8,3 +8,5 @@ export { TogglePill } from './TogglePill';
 export type { TogglePillProps } from './TogglePill';
 export { ToastContainer } from './ToastContainer';
 export type { ToastContainerProps, ToastItem } from './ToastContainer';
+export { TeamAvatar } from './TeamAvatar';
+export type { TeamAvatarProps, TeamAvatarSize } from './TeamAvatar';

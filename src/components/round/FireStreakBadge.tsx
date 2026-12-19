@@ -45,8 +45,8 @@ export function FireStreakBadge({
 
   return (
     <div
-      className={`pointer-events-none absolute left-1/2 z-30 flex -translate-x-1/2 flex-col items-center ${
-        isLandscape ? '-top-5' : '-top-6 sm:-top-8'
+      className={`pointer-events-none absolute left-1/2 z-40 flex -translate-x-1/2 flex-col items-center ${
+        isLandscape ? '-top-5' : '-top-7 sm:-top-8'
       }`}
     >
       {/* Transient milestone burst callout floating above the scaled badge */}

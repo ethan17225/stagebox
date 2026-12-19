@@ -16,7 +16,6 @@ import type { ReducedMotionOverride } from '@/types/game';
 export interface TopBarProps {
   onOpenWordStudio: () => void;
   onOpenHistory: () => void;
-  /** Render the STAGEBOX wordmark as the page's single h1 on the Play Hub. */
   asHeading?: boolean;
 }
 
@@ -43,13 +42,11 @@ export function TopBar({
   const setShowVietnameseMeaning = useSettingsStore((s) => s.setShowVietnameseMeaning);
   const setReducedMotionOverride = useSettingsStore((s) => s.setReducedMotionOverride);
 
-  // Sync audioEngine whenever volume or mute changes
   useEffect(() => {
     audioEngine.setVolume(masterVolume);
     audioEngine.setMuted(muted);
   }, [masterVolume, muted]);
 
-  // Close popover on click outside or Escape
   useEffect(() => {
     if (!popoverOpen) return;
 
@@ -97,35 +94,51 @@ export function TopBar({
   };
 
   const wordmark = (
-    <span className="inline-flex items-center gap-2.5">
+    <span className="inline-flex items-center gap-2.5 sm:gap-3">
+      {/* Layered tactile card-stack STAGEBOX emblem */}
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-[2.5px] border-[var(--ink-primary)] bg-[var(--accent-gold)] shadow-[0_3px_0_var(--ink-shadow)]"
+        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-[2.5px] border-[var(--ink-primary)] bg-[var(--accent-gold)] shadow-[0_3px_0_var(--ink-shadow)] sm:h-11 sm:w-11"
       >
-        <svg viewBox="0 0 28 28" className="h-6 w-6" fill="none">
+        <svg viewBox="0 0 28 28" className="relative z-10 h-6 w-6" fill="none">
           <rect
             x="4"
             y="8"
-            width="20"
+            width="15"
             height="14"
-            rx="4"
-            fill="#FFFFFF"
-            stroke="#1B1A24"
-            strokeWidth="2.5"
+            rx="3.5"
+            transform="rotate(-8 4 8)"
+            fill="#FF4D5A"
+            stroke="#15141F"
+            strokeWidth="2.2"
           />
-          <path d="M9 8L12 4H16L19 8" stroke="#1B1A24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="11" cy="15" r="2.2" fill="#FF5A5F" />
-          <circle cx="17" cy="15" r="2.2" fill="#2E6BFF" />
+          <rect
+            x="9"
+            y="6"
+            width="15"
+            height="15"
+            rx="3.5"
+            transform="rotate(6 9 6)"
+            fill="#FFFFFF"
+            stroke="#15141F"
+            strokeWidth="2.2"
+          />
+          <path d="M13 13.5L15.2 15.8L19.5 11.2" stroke="#10B981" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      <span className="font-display text-xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
-        STAGEBOX
+      <span className="flex flex-col leading-none">
+        <span className="font-display text-xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
+          STAGEBOX
+        </span>
+        <span className="hidden text-[10px] font-extrabold tracking-[0.14em] text-[var(--ink-muted)] uppercase sm:block">
+          Party Studio
+        </span>
       </span>
     </span>
   );
 
   return (
-    <header className="pointer-events-auto relative z-30 flex w-full shrink-0 items-center justify-between gap-2 px-safe pt-safe pb-2 sm:px-5 lg:px-7">
+    <header className="relative z-30 mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-2 px-safe pt-safe pb-2 sm:px-6 lg:px-8 lg:pt-5">
       <div className="flex items-center gap-2">
         {asHeading ? (
           <h1 className="m-0 leading-none">{wordmark}</h1>
@@ -178,7 +191,11 @@ export function TopBar({
         <button
           ref={triggerRef}
           type="button"
-          aria-label={muted ? 'Sound muted — open audio and display settings' : 'Audio and display settings'}
+          aria-label={
+            muted
+              ? 'Sound muted — open audio and display settings'
+              : 'Audio and display settings'
+          }
           aria-expanded={popoverOpen}
           aria-controls={popoverId}
           onClick={() => {
@@ -189,16 +206,22 @@ export function TopBar({
           className="tactile-btn !min-h-[44px] !min-w-[44px] !rounded-[14px] px-2.5 sm:px-3"
           style={{
             ['--btn-depth' as string]: '4px',
-            ['--btn-bg' as string]: muted ? 'var(--action-urgent-tint)' : 'var(--surface-card)',
-            ['--btn-fg' as string]: muted ? 'var(--action-urgent-shadow)' : 'var(--ink-primary)',
+            ['--btn-bg' as string]: muted
+              ? 'var(--action-urgent-tint)'
+              : 'var(--surface-card)',
+            ['--btn-fg' as string]: muted
+              ? 'var(--action-urgent-shadow)'
+              : 'var(--ink-primary)',
           }}
         >
           {muted ? (
-            <VolumeX size={19} strokeWidth={2.5} aria-hidden="true" />
+            <VolumeX size={18} strokeWidth={2.5} aria-hidden="true" />
           ) : (
-            <Volume2 size={19} strokeWidth={2.5} aria-hidden="true" />
+            <SlidersHorizontal size={18} strokeWidth={2.5} aria-hidden="true" />
           )}
-          <SlidersHorizontal size={14} strokeWidth={2.5} className="hidden sm:block" aria-hidden="true" />
+          <span className="hidden text-sm font-bold sm:inline">
+            {muted ? 'Muted' : 'Settings'}
+          </span>
         </button>
 
         {popoverOpen && (
@@ -207,7 +230,7 @@ export function TopBar({
             id={popoverId}
             role="region"
             aria-label="Audio and display preferences"
-            className="tactile-card absolute top-[calc(100%+10px)] right-0 z-50 w-[min(92vw,320px)] space-y-3.5 bg-[var(--stage-cream)] p-4"
+            className="popover-enter tactile-card absolute top-[calc(100%+10px)] right-0 z-50 w-[min(92vw,328px)] space-y-3.5 bg-[var(--stage-cream)] p-4"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="font-display text-base font-extrabold text-[var(--ink-primary)]">
@@ -223,9 +246,13 @@ export function TopBar({
                 aria-pressed={muted}
                 className="tactile-btn tactile-btn-sm !min-h-[38px] px-3 text-xs"
                 style={{
-                  ['--btn-bg' as string]: muted ? 'var(--action-urgent)' : 'var(--action-correct)',
+                  ['--btn-bg' as string]: muted
+                    ? 'var(--action-urgent)'
+                    : 'var(--action-correct)',
                   ['--btn-fg' as string]: '#FFFFFF',
-                  ['--btn-shadow' as string]: muted ? 'var(--action-urgent-shadow)' : 'var(--action-correct-shadow)',
+                  ['--btn-shadow' as string]: muted
+                    ? 'var(--action-urgent-shadow)'
+                    : 'var(--action-correct-shadow)',
                 }}
               >
                 {muted ? (
@@ -260,7 +287,12 @@ export function TopBar({
                 onPointerUp={playTestChime}
                 onTouchEnd={playTestChime}
                 onKeyUp={(e) => {
-                  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                  if (
+                    e.key === 'ArrowLeft' ||
+                    e.key === 'ArrowRight' ||
+                    e.key === 'ArrowUp' ||
+                    e.key === 'ArrowDown'
+                  ) {
                     playTestChime();
                   }
                 }}

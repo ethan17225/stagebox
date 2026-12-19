@@ -8,23 +8,29 @@ export interface WordAuditListProps {
   onToggleOutcome: (eventId: string) => void;
 }
 
-const OUTCOME_BADGE: Record<RoundOutcome, { bg: string; fg: string; shadow: string; label: string }> = {
+const OUTCOME_BADGE: Record<
+  RoundOutcome,
+  { bg: string; fg: string; shadow: string; stripe: string; label: string }
+> = {
   CORRECT: {
     bg: 'var(--action-correct)',
     fg: '#FFFFFF',
     shadow: 'var(--action-correct-shadow)',
+    stripe: 'var(--action-correct)',
     label: 'Correct',
   },
   PASSED: {
     bg: 'var(--action-pass)',
     fg: 'var(--ink-primary)',
     shadow: 'var(--action-pass-shadow)',
+    stripe: 'var(--action-pass)',
     label: 'Passed',
   },
   VOIDED: {
     bg: 'var(--surface-muted)',
     fg: 'var(--ink-secondary)',
     shadow: 'var(--ink-shadow)',
+    stripe: '#9CA3AF',
     label: 'Voided',
   },
 };
@@ -38,10 +44,10 @@ export function WordAuditList({
   if (events.length === 0) {
     return (
       <div className="tactile-card-soft flex flex-col items-center justify-center gap-1 bg-[var(--surface-card)] px-5 py-8 text-center">
-        <p className="font-display text-lg font-extrabold text-[var(--ink-primary)]">
+        <p className="font-display m-0 text-lg font-extrabold text-[var(--ink-primary)]">
           No words played this turn
         </p>
-        <p className="text-sm font-medium text-[var(--ink-muted)]">
+        <p className="m-0 text-sm font-medium text-[var(--ink-muted)]">
           Words guessed, passed, or caught on the buzzer will appear here to audit.
         </p>
       </div>
@@ -51,7 +57,7 @@ export function WordAuditList({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between px-1">
-        <h2 className="font-display text-lg font-extrabold text-[var(--ink-primary)]">
+        <h2 className="font-display m-0 text-lg font-extrabold text-[var(--ink-primary)]">
           Word Audit ({events.length})
         </h2>
         <span className="text-xs font-bold text-[var(--ink-muted)]">
@@ -59,7 +65,7 @@ export function WordAuditList({
         </span>
       </div>
 
-      <ul className="flex flex-col gap-2" data-testid="word-audit-list">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="word-audit-list">
         {events.map((ev) => {
           const badge = OUTCOME_BADGE[ev.outcome];
           const isBuzzerVoid =
@@ -69,8 +75,18 @@ export function WordAuditList({
           return (
             <li
               key={ev.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border-[2px] border-[var(--ink-primary)] bg-[var(--surface-card)] px-3.5 py-2.5 shadow-[0_3px_0_rgba(27,26,36,0.14)]"
+              className="relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border-[2.5px] border-[var(--ink-primary)] bg-[var(--surface-card)] py-2.5 pr-3 pl-4 shadow-[0_3px_0_rgba(21,20,31,0.14)]"
             >
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-0 left-0 w-1.5"
+                style={{
+                  backgroundColor: isBuzzerVoid
+                    ? 'var(--action-urgent)'
+                    : badge.stripe,
+                }}
+              />
+
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 {mode === 'ALPHA_CLUES' && ev.letter && (
                   <span className="font-display inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-[2px] border-[var(--ink-primary)] bg-[var(--accent-gold-tint)] text-base font-extrabold text-[var(--ink-primary)]">
@@ -92,7 +108,7 @@ export function WordAuditList({
                   {showVietnameseMeaning && ev.meaningVi && (
                     <p
                       lang="vi"
-                      className="truncate text-xs font-semibold text-[var(--ink-muted)]"
+                      className="m-0 truncate text-xs font-semibold text-[var(--ink-muted)]"
                     >
                       {ev.meaningVi}
                     </p>
@@ -116,7 +132,7 @@ export function WordAuditList({
                 <button
                   type="button"
                   onClick={() => onToggleOutcome(ev.id)}
-                  className="tactile-btn tactile-btn-sm !min-h-[36px] !rounded-full !px-3 !text-xs !font-extrabold"
+                  className="tactile-btn tactile-btn-sm !min-h-[38px] !rounded-full !px-3 !text-xs !font-extrabold"
                   style={{
                     ['--btn-bg' as string]: isBuzzerVoid
                       ? 'var(--action-urgent-tint)'

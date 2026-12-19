@@ -134,8 +134,12 @@ export function ModalSheet({
           )}
         </header>
 
-        <div className="stagebox-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <div className="stagebox-scroll relative min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {children}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none sticky -mx-5 -mb-4 bottom-0 h-5 bg-gradient-to-t from-[var(--stage-cream)] to-transparent"
+          />
         </div>
 
         {footer && (

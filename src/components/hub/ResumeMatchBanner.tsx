@@ -43,7 +43,7 @@ export function ResumeMatchBanner({
   return (
     <section
       aria-label="Unfinished match available"
-      className="flex flex-col gap-2.5 rounded-[20px] border-[2.5px] border-[var(--ink-primary)] bg-[var(--accent-gold-tint)] p-3 shadow-[0_5px_0_var(--accent-gold-shadow)] sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-2.5 rounded-[22px] border-[2.5px] border-[var(--ink-primary)] bg-[var(--accent-gold-tint)] p-3.5 shadow-[0_5px_0_var(--accent-gold-shadow)] sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex min-w-0 items-center gap-3">
         <span

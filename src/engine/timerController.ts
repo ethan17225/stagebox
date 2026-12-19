@@ -1,5 +1,3 @@
-import { stageTimerRef } from '@/stage/stageSignals';
-
 export interface TimerVisualState {
   progress: number;
   remainingMs: number;
@@ -232,4 +230,4 @@ export class TimerController {
   }
 }
 
-export const timerController = new TimerController({ visualRef: stageTimerRef });
+export const timerController = new TimerController({ visualRef: timerVisualRef });

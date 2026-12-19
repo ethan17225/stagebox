@@ -1,45 +1,51 @@
 @import "tailwindcss";
 
 :root {
-  /* Core Stage & Surfaces */
-  --stage-cream: #FBF7EE;
-  --stage-cream-warm: #F4ECDC;
-  --stage-theater: #181924;
-  --stage-theater-soft: #232536;
+  /* Core Studio & Theater Surfaces */
+  --stage-cream: #FAF6EC;
+  --stage-cream-warm: #F3EBDA;
+  --stage-theater: #0E101A;
+  --stage-theater-soft: #1A1E30;
+  --stage-theater-card: #1F2438;
   --surface-card: #FFFFFF;
-  --surface-muted: #F2EDE1;
+  --surface-muted: #EFE9DC;
 
   /* Ink & Hierarchy */
-  --ink-primary: #1B1A24;
-  --ink-secondary: #3C3A4A;
-  --ink-muted: #5E5C6E;
-  --ink-inverse: #FBF7EE;
-  --ink-shadow: #1B1A24;
+  --ink-primary: #15141F;
+  --ink-secondary: #3A384A;
+  --ink-muted: #5F5D72;
+  --ink-inverse: #FAF6EC;
+  --ink-shadow: #15141F;
 
-  /* Action & Game Signals */
-  --action-correct: #12B76A;
-  --action-correct-shadow: #0A7A45;
-  --action-correct-tint: #DDF8EB;
+  /* Vivid Party Game Accents */
+  --action-correct: #10B981;
+  --action-correct-shadow: #077A52;
+  --action-correct-tint: #DCFCE7;
 
   --action-pass: #FF9F1C;
-  --action-pass-shadow: #B56900;
-  --action-pass-tint: #FFF0D6;
+  --action-pass-shadow: #B56800;
+  --action-pass-tint: #FFF1D6;
 
-  --action-urgent: #F04438;
-  --action-urgent-shadow: #9E2119;
-  --action-urgent-tint: #FEE4E2;
+  --action-urgent: #EF4444;
+  --action-urgent-shadow: #9F1B1B;
+  --action-urgent-tint: #FEE2E2;
 
-  --accent-gold: #FFB800;
-  --accent-gold-shadow: #A67300;
-  --accent-gold-tint: #FFF5CC;
+  --accent-gold: #FFBE0B;
+  --accent-gold-shadow: #A67500;
+  --accent-gold-tint: #FFF6CC;
 
-  --accent-charades: #FF5A5F;
-  --accent-charades-shadow: #B52A2E;
-  --accent-charades-tint: #FFE6E7;
+  --accent-charades: #FF4D5A;
+  --accent-charades-shadow: #B82230;
+  --accent-charades-tint: #FFE8EA;
 
-  --accent-alpha: #2E6BFF;
-  --accent-alpha-shadow: #1740A8;
-  --accent-alpha-tint: #E2EBFF;
+  --accent-alpha: #2563EB;
+  --accent-alpha-shadow: #163F9E;
+  --accent-alpha-tint: #E5EEFF;
+
+  /* Motion Curves (Emil Kowalski custom easings) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Radii & Borders */
   --radius-btn: 16px;
@@ -54,10 +60,10 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Fluid Living-Room Sizing */
-  --text-secret-word: clamp(2.5rem, 8vw, 6.5rem);
-  --text-secret-word-medium: clamp(2rem, 6vw, 4.75rem);
+  --text-secret-word: clamp(2.5rem, 8.2vw, 6.75rem);
+  --text-secret-word-medium: clamp(2rem, 6vw, 4.9rem);
   --text-secret-word-long: clamp(1.625rem, 4.6vw, 3.6rem);
-  --text-meaning-vi: clamp(1.125rem, 3vw, 2rem);
+  --text-meaning-vi: clamp(1.125rem, 2.8vw, 1.95rem);
   --text-timer: clamp(2.25rem, 5vw, 4.5rem);
 
   /* Safe Areas */

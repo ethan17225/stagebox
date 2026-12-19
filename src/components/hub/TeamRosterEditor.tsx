@@ -2,22 +2,15 @@ import { useState, type JSX } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  Bird,
-  Bot,
   Check,
-  Crown,
-  Gem,
   Pencil,
   Plus,
-  Rocket,
   RotateCcw,
-  Sprout,
-  Star,
   Trash2,
-  Zap,
 } from 'lucide-react';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { TactileButton } from '@/components/ui/TactileButton';
+import { TeamAvatar } from '@/components/ui/TeamAvatar';
 import { audioEngine } from '@/engine/audioEngine';
 import { haptics } from '@/engine/haptics';
 import { MAX_TEAMS, MIN_TEAMS, useTeamStore } from '@/store/useTeamStore';
@@ -27,40 +20,7 @@ import {
   TEAM_COLOR_LIST,
   TOTEM_LIST,
   TOTEM_META,
-  type TotemId,
 } from '@/types/game';
-
-export interface TotemIconProps {
-  totemId: TotemId;
-  size?: number;
-  className?: string;
-}
-
-export function TotemIcon({
-  totemId,
-  size = 16,
-  className = '',
-}: TotemIconProps): JSX.Element {
-  const common = { size, strokeWidth: 2.5, className, 'aria-hidden': true as const };
-  switch (totemId) {
-    case 'ROCKET':
-      return <Rocket {...common} />;
-    case 'CROWN':
-      return <Crown {...common} />;
-    case 'BOLT':
-      return <Zap {...common} />;
-    case 'STAR':
-      return <Star {...common} />;
-    case 'ROBOT':
-      return <Bot {...common} />;
-    case 'GEM':
-      return <Gem {...common} />;
-    case 'CACTUS':
-      return <Sprout {...common} />;
-    case 'DUCK':
-      return <Bird {...common} />;
-  }
-}
 
 export interface TeamRosterEditorProps {
   compact?: boolean;
@@ -110,12 +70,12 @@ export function TeamRosterEditor({
 
   return (
     <section aria-label="Teams on stage" className="w-full">
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="font-display m-0 text-sm font-extrabold tracking-wide text-[var(--ink-secondary)] uppercase">
             Teams
           </h2>
-          <span className="rounded-full border-[1.5px] border-[var(--ink-primary)] bg-white px-2 py-0.5 font-mono-tabular text-[11px] font-bold text-[var(--ink-primary)]">
+          <span className="rounded-full border-[1.5px] border-[var(--ink-primary)] bg-white px-2.5 py-0.5 font-mono-tabular text-[11px] font-extrabold text-[var(--ink-primary)]">
             {teams.length}/{MAX_TEAMS}
           </span>
         </div>
@@ -123,37 +83,59 @@ export function TeamRosterEditor({
         <button
           type="button"
           onClick={() => openEditorFor(teams[0]?.id ?? null)}
-          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-[var(--ink-primary)] bg-white px-3 text-xs font-extrabold text-[var(--ink-primary)] shadow-[0_3px_0_var(--ink-shadow)] transition-transform duration-100 active:translate-y-0.5"
+          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-[var(--ink-primary)] bg-white px-3 text-xs font-extrabold text-[var(--ink-primary)] shadow-[0_3px_0_var(--ink-shadow)] transition-transform duration-100 active:translate-y-0.5"
         >
           <Pencil size={13} strokeWidth={2.75} aria-hidden="true" />
           Edit Teams
         </button>
       </div>
 
-      {/* Horizontal teams-only strip */}
-      <div className="stagebox-scroll flex items-center gap-2 overflow-x-auto pb-2">
-        {teams.map((team) => {
+      {/* Expressive interactive roster card grid */}
+      <div
+        className={`grid gap-2 ${
+          compact
+            ? 'stagebox-scroll max-h-[188px] grid-cols-1 overflow-y-auto pr-0.5 pb-1 min-[440px]:grid-cols-2'
+            : 'grid-cols-2'
+        }`}
+      >
+        {teams.map((team, idx) => {
           const color = TEAM_COLORS[team.colorId];
           return (
             <button
               key={team.id}
               type="button"
+              data-testid="hub-team-card"
               onClick={() => openEditorFor(team.id)}
               aria-label={`Edit team ${team.name} (${TOTEM_META[team.totemId].label})`}
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full border-[2.5px] border-[var(--ink-primary)] bg-white shadow-[0_4px_0_var(--ink-shadow)] transition-transform duration-100 active:translate-y-0.5 ${
-                compact ? 'min-h-[42px] py-1 pr-3 pl-1.5' : 'min-h-[46px] py-1.5 pr-3.5 pl-1.5'
+              className={`card-hover-lift group relative flex w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-2xl border-[2.5px] border-[var(--ink-primary)] bg-white px-2.5 text-left shadow-[0_4px_0_var(--ink-shadow)] active:translate-y-[2px] active:scale-[0.98] ${
+                compact ? 'min-h-[48px] py-1.5' : 'min-h-[58px] py-2'
               }`}
             >
+              {/* Subtle left color accent stripe */}
               <span
                 aria-hidden="true"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[var(--ink-primary)]"
-                style={{ backgroundColor: color.hex, color: color.onColor }}
-              >
-                <TotemIcon totemId={team.totemId} size={14} />
-              </span>
-              <span className="max-w-[140px] truncate text-sm font-extrabold text-[var(--ink-primary)]">
-                {team.name}
-              </span>
+                className="absolute inset-y-0 left-0 w-1.5"
+                style={{ backgroundColor: color.hex }}
+              />
+              <TeamAvatar
+                totemId={team.totemId}
+                colorId={team.colorId}
+                size="sm"
+                className="ml-1"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1">
+                  <span className="font-mono-tabular text-[10px] font-extrabold text-[var(--ink-muted)]">
+                    #{idx + 1}
+                  </span>
+                  <span className="truncate text-[10px] font-bold text-[var(--ink-muted)]">
+                    {TOTEM_META[team.totemId].label}
+                  </span>
+                </div>
+                <div className="truncate text-sm font-extrabold leading-tight text-[var(--ink-primary)]">
+                  {team.name}
+                </div>
+              </div>
             </button>
           );
         })}
@@ -163,12 +145,12 @@ export function TeamRosterEditor({
             type="button"
             onClick={handleQuickAdd}
             aria-label="Add another team"
-            className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-[2.5px] border-dashed border-[var(--ink-primary)] bg-[var(--stage-cream-warm)] font-extrabold text-[var(--ink-primary)] transition-transform duration-100 hover:bg-white active:scale-95 ${
-              compact ? 'min-h-[42px] px-3 text-xs' : 'min-h-[46px] px-3.5 text-sm'
+            className={`flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border-[2.5px] border-dashed border-[var(--ink-primary)]/50 bg-[var(--stage-cream-warm)]/80 px-3 text-sm font-extrabold text-[var(--ink-primary)] transition-colors hover:border-[var(--ink-primary)] hover:bg-white active:scale-[0.98] ${
+              teams.length % 2 === 0 ? 'min-[440px]:col-span-2' : ''
             }`}
           >
-            <Plus size={16} strokeWidth={3} aria-hidden="true" />
-            Add Team
+            <Plus size={18} strokeWidth={3} aria-hidden="true" />
+            <span>Add Team</span>
           </button>
         )}
       </div>
@@ -178,7 +160,7 @@ export function TeamRosterEditor({
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
         title="Team Studio"
-        subtitle="Changes sync live with your team mascots on stage."
+        subtitle="Customize names, colors, mascots, and lineup."
         wide
         footer={
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -201,7 +183,11 @@ export function TeamRosterEditor({
                   haptics.tap();
                   resetTeams();
                   setSelectedTeamId(null);
-                  pushToast({ message: 'Teams reset to defaults', tone: 'info', durationMs: 1800 });
+                  pushToast({
+                    message: 'Teams reset to defaults',
+                    tone: 'info',
+                    durationMs: 1800,
+                  });
                 }}
                 aria-label="Reset teams to defaults"
               >
@@ -224,7 +210,7 @@ export function TeamRosterEditor({
           </div>
         }
       >
-        <div className="grid gap-4 md:grid-cols-[minmax(0,220px)_1fr]">
+        <div className="grid gap-4 md:grid-cols-[minmax(0,224px)_1fr]">
           {/* Turn order list */}
           <div className="space-y-2">
             <div className="text-xs font-extrabold tracking-wider text-[var(--ink-muted)] uppercase">
@@ -232,7 +218,6 @@ export function TeamRosterEditor({
             </div>
             <div className="space-y-2">
               {teams.map((team, idx) => {
-                const color = TEAM_COLORS[team.colorId];
                 const isSelected = focusedTeam?.id === team.id;
                 return (
                   <button
@@ -245,22 +230,21 @@ export function TeamRosterEditor({
                       haptics.tap();
                       setSelectedTeamId(team.id);
                     }}
-                    className={`flex min-h-[48px] w-full cursor-pointer items-center gap-2.5 rounded-2xl border-[2.5px] px-3 py-2 text-left transition-transform duration-100 active:scale-[0.98] ${
+                    className={`flex min-h-[50px] w-full cursor-pointer items-center gap-2.5 rounded-2xl border-[2.5px] px-2.5 py-2 text-left transition-transform duration-100 active:scale-[0.98] ${
                       isSelected
                         ? 'border-[var(--ink-primary)] bg-white shadow-[0_4px_0_var(--ink-shadow)]'
-                        : 'border-[var(--ink-primary)]/40 bg-[var(--surface-muted)] hover:bg-white'
+                        : 'border-[var(--ink-primary)]/35 bg-[var(--surface-muted)] hover:bg-white'
                     }`}
                   >
-                    <span className="font-mono-tabular text-xs font-extrabold text-[var(--ink-muted)]">
+                    <span className="font-mono-tabular w-4 text-center text-xs font-extrabold text-[var(--ink-muted)]">
                       {idx + 1}
                     </span>
-                    <span
-                      aria-hidden="true"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[var(--ink-primary)]"
-                      style={{ backgroundColor: color.hex, color: color.onColor }}
-                    >
-                      <TotemIcon totemId={team.totemId} size={14} />
-                    </span>
+                    <TeamAvatar
+                      totemId={team.totemId}
+                      colorId={team.colorId}
+                      size="xs"
+                      className="!h-8 !w-8 !rounded-xl"
+                    />
                     <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-[var(--ink-primary)]">
                       {team.name || `Team ${idx + 1}`}
                     </span>
@@ -272,24 +256,23 @@ export function TeamRosterEditor({
 
           {/* Active team editor */}
           {focusedTeam && (
-            <div className="space-y-4 rounded-[22px] border-[2.5px] border-[var(--ink-primary)] bg-[var(--surface-card)] p-4 shadow-[0_5px_0_rgba(27,26,36,0.12)]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl border-[2.5px] border-[var(--ink-primary)] shadow-[0_3px_0_rgba(27,26,36,0.18)]"
-                    style={{
-                      backgroundColor: TEAM_COLORS[focusedTeam.colorId].hex,
-                      color: TEAM_COLORS[focusedTeam.colorId].onColor,
-                    }}
-                  >
-                    <TotemIcon totemId={focusedTeam.totemId} size={20} />
-                  </span>
-                  <div>
-                    <div className="text-xs font-extrabold tracking-wide text-[var(--ink-muted)] uppercase">
-                      Slot #{focusedIndex + 1}
+            <div className="space-y-4 rounded-[24px] border-[2.5px] border-[var(--ink-primary)] bg-[var(--surface-card)] p-4 shadow-[0_5px_0_rgba(21,20,31,0.12)]">
+              {/* Live Team Crest Header Card */}
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[var(--ink-primary)] p-3"
+                style={{ backgroundColor: TEAM_COLORS[focusedTeam.colorId].tint }}
+              >
+                <div className="flex items-center gap-3">
+                  <TeamAvatar
+                    totemId={focusedTeam.totemId}
+                    colorId={focusedTeam.colorId}
+                    size="lg"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-extrabold tracking-wide text-[var(--ink-secondary)] uppercase">
+                      Slot #{focusedIndex + 1} · {TOTEM_META[focusedTeam.totemId].tagline}
                     </div>
-                    <div className="font-display text-lg font-extrabold text-[var(--ink-primary)]">
+                    <div className="font-display truncate text-xl font-extrabold text-[var(--ink-primary)]">
                       {focusedTeam.name || 'Unnamed Team'}
                     </div>
                   </div>
@@ -403,7 +386,9 @@ export function TeamRosterEditor({
                         style={{
                           backgroundColor: meta.hex,
                           color: meta.onColor,
-                          boxShadow: active ? `0 4px 0 ${meta.shadow}` : '0 2px 0 rgba(27,26,36,0.2)',
+                          boxShadow: active
+                            ? `0 4px 0 ${meta.shadow}`
+                            : '0 2px 0 rgba(21,20,31,0.2)',
                         }}
                       >
                         {active && <Check size={18} strokeWidth={3.5} aria-hidden="true" />}
@@ -413,7 +398,7 @@ export function TeamRosterEditor({
                 </div>
               </div>
 
-              {/* Team Mascot picker */}
+              {/* Bespoke Team Mascot picker */}
               <div>
                 <div className="mb-2 text-xs font-extrabold tracking-wide text-[var(--ink-muted)] uppercase">
                   Team Mascot
@@ -438,10 +423,10 @@ export function TeamRosterEditor({
                           haptics.tap();
                           updateTeam(focusedTeam.id, { totemId });
                         }}
-                        className={`flex min-h-[58px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-[2.5px] px-2 py-2 transition-transform duration-100 active:scale-95 ${
+                        className={`card-hover-lift flex min-h-[78px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-[2.5px] px-2 py-2.5 active:scale-95 ${
                           active
                             ? 'border-[var(--ink-primary)] shadow-[0_4px_0_var(--ink-shadow)]'
-                            : 'border-[var(--ink-primary)]/35 bg-[var(--surface-muted)] hover:bg-white'
+                            : 'border-[var(--ink-primary)]/30 bg-[var(--surface-muted)] hover:bg-white'
                         }`}
                         style={
                           active
@@ -451,7 +436,11 @@ export function TeamRosterEditor({
                             : undefined
                         }
                       >
-                        <TotemIcon totemId={totemId} size={20} />
+                        <TeamAvatar
+                          totemId={totemId}
+                          colorId={focusedTeam.colorId}
+                          size="sm"
+                        />
                         <span className="text-xs font-extrabold text-[var(--ink-primary)]">
                           {meta.label}
                         </span>

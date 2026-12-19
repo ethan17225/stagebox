@@ -22,9 +22,9 @@ import { useGameStore } from '@/store/useGameStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useTeamStore } from '@/store/useTeamStore';
 import { useToastStore } from '@/store/useToastStore';
-import { Stage2D } from '@/stage/Stage2D';
-import { triggerCardDecision, triggerRoundBurst } from '@/stage/stageSignals';
-import type { GameMode } from '@/types/game';
+import { CelebrationFxCanvas } from '@/components/fx/CelebrationFxCanvas';
+import { triggerCardDecision, triggerRoundBurst } from '@/engine/fxSignals';
+import { TEAM_COLORS, type GameMode } from '@/types/game';
 
 const PHASE_TITLES: Record<string, string> = {
   HUB: 'STAGEBOX — Party Word Game Studio',
@@ -96,6 +96,7 @@ export function App() {
   const toasts = useToastStore((s) => s.toasts);
   const dismissToast = useToastStore((s) => s.dismissToast);
   const pushToast = useToastStore((s) => s.pushToast);
+  const clearToasts = useToastStore((s) => s.clearToasts);
   const announce = useToastStore((s) => s.announce);
   const announcement = useToastStore((s) => s.announcement);
 
@@ -125,6 +126,13 @@ export function App() {
     audioEngine.setVolume(masterVolume);
     audioEngine.setMuted(muted);
   }, [masterVolume, muted]);
+
+  // Clear stale Hub/action toasts when entering dramatic Curtain or Podium phases
+  useEffect(() => {
+    if (phase === 'PRIVACY_CURTAIN' || phase === 'PODIUM_SEQUENCE') {
+      clearToasts();
+    }
+  }, [phase, clearToasts]);
 
   // Apply explicit reduced-motion override attribute on root <html>
   useEffect(() => {
@@ -432,9 +440,6 @@ export function App() {
     currentRoundNumber,
   ]);
 
-  const isUrgent = phase === 'ROUND_ACTIVE' && remainingMs > 0 && remainingMs <= 10_000;
-  const isCritical = phase === 'ROUND_ACTIVE' && remainingMs > 0 && remainingMs <= 5_000;
-
   const startingLetterForCurtain =
     rules.mode === 'ALPHA_CLUES' && currentTeam
       ? rules.alphaResetPerRound
@@ -443,24 +448,7 @@ export function App() {
       : undefined;
 
   return (
-    <div className="relative min-h-[100dvh] w-full overflow-hidden">
-      {/* Persistent 2D Cartoon Arcade Stage */}
-      <Stage2D
-        phase={phase}
-        teams={activeTeams}
-        activeTeamId={currentTeam?.id ?? null}
-        mode={rules.mode}
-        activeLetter={activeRound?.currentLetter ?? startingLetterForCurtain ?? 'A'}
-        streak={activeRound?.currentStreak ?? 0}
-        isUrgent={isUrgent}
-        isCritical={isCritical}
-        podiumStandings={standings}
-        podiumBeat={podiumBeat}
-        isCoChampions={isCoChampions}
-        reducedMotion={reducedMotion}
-        isMobile={isMobile}
-      />
-
+    <div className="relative min-h-[100dvh] w-full overflow-x-hidden">
       {/* Phase Router */}
       {(phase === 'HUB' || phase === 'SETUP') && (
         <PlayHub
@@ -559,7 +547,16 @@ export function App() {
       )}
 
       {phase === 'SUDDEN_DEATH' && (
-        <div className="fixed inset-0 z-20 flex items-center justify-center bg-[var(--stage-theater)]/70 px-safe pt-safe pb-safe">
+        <div
+          className="theater-stage fixed inset-0 z-20 flex items-center justify-center px-safe pt-safe pb-safe"
+          style={{
+            backgroundImage: `
+              radial-gradient(circle at 50% 45%, rgba(239,68,68,0.22) 0%, rgba(255,190,11,0.08) 38%, transparent 66%),
+              radial-gradient(rgba(250,246,236,0.05) 1.2px, transparent 1.2px)
+            `,
+            backgroundSize: '100% 100%, 26px 26px',
+          }}
+        >
           <div className="w-full max-w-xl">
             <TieResolutionPrompt
               tiedTeams={tiedTeams.length >= 2 ? tiedTeams : activeTeams.slice(0, 2)}
@@ -610,6 +607,14 @@ export function App() {
       <HistoryModal
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
+      />
+
+      {/* Auto-sleeping Celebration FX Layer (confetti, starbursts, callouts, streak embers) */}
+      <CelebrationFxCanvas
+        phase={phase}
+        streak={activeRound?.currentStreak ?? 0}
+        teamColors={activeTeams.map((t) => TEAM_COLORS[t.colorId].hex)}
+        reducedMotion={reducedMotion}
       />
 
       {/* Non-blocking Toasts */}

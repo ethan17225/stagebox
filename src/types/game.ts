@@ -348,23 +348,9 @@ export const MODE_META: Record<
   },
   ALPHA_CLUES: {
     title: 'Alpha One-Word',
-    shortTitle: 'Alpha Clues',
+    shortTitle: 'Alpha One-Word',
     subtitle: 'Password-style: secret word follows A→Z, give one-word clues.',
     reminder: 'One-word clues only! No rhyming or spelling.',
     accentVar: 'var(--accent-alpha)',
   },
 };
-
-export interface StageTelemetry {
-  renderer: '2d';
-  scene: string;
-  teamCount: number;
-  activeParticles: number;
-  dpr: number;
-}
-
-declare global {
-  interface Window {
-    __STAGEBOX_TELEMETRY__?: () => StageTelemetry;
-  }
-}

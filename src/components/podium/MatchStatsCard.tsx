@@ -51,18 +51,18 @@ export function MatchStatsCard({ roundsHistory }: MatchStatsCardProps) {
       {stats.map(({ label, value, icon: Icon, bg, fg }) => (
         <div
           key={label}
-          className="flex flex-col items-center gap-0.5 rounded-2xl border-[2.5px] border-[var(--ink-primary)] bg-[var(--surface-card)]/96 px-2.5 py-2.5 text-center shadow-[0_4px_0_#0B0C12]"
+          className="flex flex-col items-center gap-0.5 rounded-2xl border-[2.5px] border-[var(--ink-primary)] bg-[var(--surface-card)]/96 px-2 py-2 text-center shadow-[0_4px_0_#05060B] sm:px-3 sm:py-2.5 [@media(max-height:519px)]:flex-row [@media(max-height:519px)]:justify-center [@media(max-height:519px)]:gap-2 [@media(max-height:519px)]:py-1.5"
         >
           <span
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full border-[1.5px] border-[var(--ink-primary)]"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--ink-primary)]"
             style={{ backgroundColor: bg, color: fg }}
           >
             <Icon size={14} strokeWidth={2.75} aria-hidden="true" />
           </span>
-          <span className="font-mono-tabular text-xl font-extrabold leading-tight text-[var(--ink-primary)] sm:text-2xl">
+          <span className="font-mono-tabular text-xl font-extrabold leading-tight text-[var(--ink-primary)] sm:text-2xl [@media(max-height:519px)]:text-base">
             {value}
           </span>
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)] sm:text-[11px]">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)] sm:text-[11px] [@media(max-height:519px)]:hidden">
             {label}
           </span>
         </div>

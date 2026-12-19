@@ -137,10 +137,8 @@ export function MatchSetupSheet({
 
   const matchingWordTotal = useMemo(() => {
     const selectedSet = new Set(draft.selectedPackIds);
-    const activePacks =
-      selectedSet.size > 0
-        ? packs.filter((p) => selectedSet.has(p.id))
-        : packs;
+    const matched = packs.filter((p) => selectedSet.has(p.id));
+    const activePacks = matched.length > 0 ? matched : packs;
     const tiers = new Set(draft.difficultyTiers);
     const seen = new Set<string>();
     for (const pack of activePacks) {

@@ -1,5 +1,6 @@
 import { ArrowRight, Flame, Settings2, Sparkles, Trophy } from 'lucide-react';
 import { TactileButton } from '@/components/ui';
+import { TeamAvatar } from '@/components/ui/TeamAvatar';
 import { LiveStandingsBar } from './LiveStandingsBar';
 import { WordAuditList } from './WordAuditList';
 import {
@@ -43,16 +44,29 @@ export function RoundRecap({
 
   return (
     <div
-      className="fixed inset-0 z-20 flex flex-col bg-[var(--stage-cream)]/92 px-safe pt-safe pb-safe"
+      className="studio-grid fixed inset-0 z-20 flex flex-col px-safe pt-safe pb-safe"
+      style={{
+        backgroundImage: `
+          radial-gradient(circle at 50% 0%, ${color.hex}22 0%, transparent 45%),
+          radial-gradient(rgba(21,20,31,0.06) 1.35px, transparent 1.35px)
+        `,
+        backgroundSize: '100% 100%, 22px 22px',
+      }}
       data-testid="round-recap"
     >
-      {/* Celebratory Header */}
+      {/* Celebratory Header Strip */}
       <header className="mx-auto flex w-full max-w-5xl shrink-0 flex-col items-center gap-2 pb-3 text-center">
         <div className="flex flex-wrap items-center justify-center gap-2">
           <span
-            className="tactile-pill px-3.5 py-1 text-xs font-extrabold"
+            className="tactile-pill gap-1.5 py-0.5 pr-3.5 pl-1 text-xs font-extrabold"
             style={{ backgroundColor: color.hex, color: color.onColor }}
           >
+            <TeamAvatar
+              totemId={team.totemId}
+              colorId={team.colorId}
+              size="xs"
+              className="!border-white/60 !shadow-none"
+            />
             {team.name}
           </span>
           <span className="tactile-pill bg-[var(--surface-card)] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[var(--ink-secondary)]">
@@ -60,7 +74,7 @@ export function RoundRecap({
           </span>
         </div>
 
-        <h1 className="font-display text-4xl font-extrabold leading-none tracking-tight text-[var(--ink-primary)] sm:text-5xl">
+        <h1 className="font-display m-0 text-4xl font-extrabold leading-none tracking-tight text-[var(--ink-primary)] sm:text-5xl">
           {scoreHeadline}
         </h1>
 
@@ -103,7 +117,6 @@ export function RoundRecap({
             mode={rules.mode}
           />
 
-          {/* Host Escape Hatches */}
           <div className="grid grid-cols-2 gap-2.5">
             <TactileButton variant="neutral" size="sm" fullWidth onClick={onEditRules}>
               <Settings2 size={15} strokeWidth={2.5} aria-hidden="true" />

@@ -6,9 +6,9 @@ import { audioEngine } from '@/engine/audioEngine';
 import { haptics } from '@/engine/haptics';
 import { clearMatchHistory, getMatchHistory } from '@/persistence/db';
 import { useToastStore } from '@/store/useToastStore';
+import { TeamAvatar } from '@/components/ui/TeamAvatar';
 import {
   MODE_META,
-  TEAM_COLORS,
   type MatchHistoryRecord,
 } from '@/types/game';
 
@@ -218,14 +218,13 @@ export function HistoryModal({
                     {winners.map((w) => (
                       <span
                         key={w.teamId}
-                        className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--ink-primary)] bg-white px-2.5 py-0.5 text-xs font-extrabold text-[var(--ink-primary)]"
+                        className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--ink-primary)] bg-white py-0.5 pr-2.5 pl-1 text-xs font-extrabold text-[var(--ink-primary)]"
                       >
-                        <span
-                          aria-hidden="true"
-                          className="h-2.5 w-2.5 rounded-full border border-[var(--ink-primary)]"
-                          style={{
-                            backgroundColor: TEAM_COLORS[w.colorId]?.hex ?? '#F04438',
-                          }}
+                        <TeamAvatar
+                          totemId={w.totemId}
+                          colorId={w.colorId}
+                          size="xs"
+                          className="!h-5 !w-5 !rounded-md !shadow-none"
                         />
                         {w.name}
                       </span>
@@ -249,9 +248,7 @@ export function HistoryModal({
                       </tr>
                     </thead>
                     <tbody>
-                      {rec.finalStandings.map((row) => {
-                        const color = TEAM_COLORS[row.colorId];
-                        return (
+                      {rec.finalStandings.map((row) => (
                           <tr
                             key={row.teamId}
                             className="border-b border-[var(--ink-primary)]/10 last:border-b-0"
@@ -262,10 +259,11 @@ export function HistoryModal({
                             </td>
                             <td className="px-2.5 py-2">
                               <span className="inline-flex items-center gap-2 font-bold text-[var(--ink-primary)]">
-                                <span
-                                  aria-hidden="true"
-                                  className="h-3 w-3 shrink-0 rounded-full border-[1.5px] border-[var(--ink-primary)]"
-                                  style={{ backgroundColor: color?.hex ?? '#F04438' }}
+                                <TeamAvatar
+                                  totemId={row.totemId}
+                                  colorId={row.colorId}
+                                  size="xs"
+                                  className="!h-6 !w-6 !rounded-lg !shadow-none"
                                 />
                                 {row.name}
                               </span>
@@ -285,8 +283,7 @@ export function HistoryModal({
                               </td>
                             )}
                           </tr>
-                        );
-                      })}
+                      ))}
                     </tbody>
                   </table>
                 </div>

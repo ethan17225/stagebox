@@ -8,43 +8,15 @@ async function startRoundWithCountdown(page: Page) {
   await expect(page.getByTestId('active-round-overlay')).toBeVisible({ timeout: 8_000 });
 }
 
-async function waitForTelemetry(page: Page, expectedScene?: string) {
-  await page.waitForFunction(
-    (scene) => {
-      const fn = (window as unknown as {
-        __STAGEBOX_TELEMETRY__?: () => {
-          renderer: '2d';
-          scene: string;
-          teamCount: number;
-          activeParticles: number;
-          dpr: number;
-        };
-      }).__STAGEBOX_TELEMETRY__;
-      if (!fn) return false;
-      const t = fn();
-      return scene ? t.scene === scene : true;
-    },
-    expectedScene,
-    { timeout: 10_000 }
-  );
-  // Wait a couple of animation frames so telemetry reflects the latest scene draw
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      )
-  );
-  return page.evaluate(() =>
-    (window as unknown as {
-      __STAGEBOX_TELEMETRY__?: () => {
-        renderer: '2d';
-        scene: string;
-        teamCount: number;
-        activeParticles: number;
-        dpr: number;
-      };
-    }).__STAGEBOX_TELEMETRY__?.()
-  );
+async function assertNoHorizontalOverflow(page: Page, label: string) {
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(
+    overflow.scrollWidth,
+    `${label} horizontal overflow (${overflow.scrollWidth} > ${overflow.innerWidth})`
+  ).toBeLessThanOrEqual(overflow.innerWidth + 1);
 }
 
 function trackErrors(page: Page) {
@@ -131,15 +103,13 @@ test.describe('STAGEBOX E2E Suite', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('Adding teams on Hub updates 2D stage teamCount even after returning from a match', async ({
+  test('Adding teams on Hub updates live roster grid even after returning from a match', async ({
     page,
   }) => {
     const { consoleErrors, pageErrors } = trackErrors(page);
 
-    const initialTelemetry = await waitForTelemetry(page, 'HUB');
-    expect(initialTelemetry?.renderer).toBe('2d');
-    expect(initialTelemetry?.teamCount).toBe(2);
-    await expect(page.getByTestId('hub-mascot')).toHaveCount(2);
+    await expect(page.getByTestId('hub-team-card')).toHaveCount(2);
+    await expect(page.getByText('2/8', { exact: true })).toBeVisible();
 
     // Quick Play -> Back to Hub so matchTeams is populated in useGameStore
     await page.getByRole('button', { name: /Quick Play/i }).click();
@@ -147,18 +117,16 @@ test.describe('STAGEBOX E2E Suite', () => {
     await page.getByRole('button', { name: /Hub|Back/i }).click();
     await expect(page.getByRole('heading', { name: /STAGEBOX/i })).toBeVisible();
 
-    // Add 2 more teams directly from the Hub strip -> mascot parade must jump from 2 to 4
+    // Add 2 more teams directly from the Hub grid -> cards must jump from 2 to 4
     await page.getByRole('button', { name: 'Add another team' }).click();
     await page.getByRole('button', { name: 'Add another team' }).click();
     await expect(page.getByText('4/8', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('hub-team-card')).toHaveCount(4);
 
-    const updatedTelemetry = await waitForTelemetry(page, 'HUB');
-    expect(updatedTelemetry?.renderer).toBe('2d');
-    expect(updatedTelemetry?.teamCount).toBe(4);
-    await expect(page.getByTestId('hub-mascot')).toHaveCount(4);
-
-    // Tapping a mascot triggers cheer boing & spark FX with zero errors
-    await page.getByTestId('hub-mascot').first().click();
+    // Clicking a team card opens Team Studio focused on it
+    await page.getByTestId('hub-team-card').first().click();
+    await expect(page.getByRole('dialog').getByText('Team Studio')).toBeVisible();
+    await clickDialogButton(page.getByRole('dialog'), /^Done$/);
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -202,9 +170,9 @@ test.describe('STAGEBOX E2E Suite', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('Escalating fire streak grows bigger and brighter across streak tiers on 2D stage', async ({
+  test('Escalating fire streak grows bigger and brighter across streak tiers', async ({
     page,
-  }, testInfo) => {
+  }) => {
     const { consoleErrors, pageErrors } = trackErrors(page);
 
     await page.getByRole('button', { name: /Quick Play/i }).click();
@@ -264,13 +232,8 @@ test.describe('STAGEBOX E2E Suite', () => {
     expect(box7!.width).toBeGreaterThan(box2!.width);
     expect(box7!.height).toBeGreaterThan(box2!.height);
 
-    // Verify 2D stage telemetry remains intact even at streak 7
-    const roundTelemetry = await waitForTelemetry(page, 'ROUND');
-    expect(roundTelemetry?.renderer).toBe('2d');
-    expect(roundTelemetry?.scene).toBe('ROUND');
-    if (testInfo.project.name === 'mobile-portrait') {
-      console.log('STREAK7_MOBILE_TELEMETRY=' + JSON.stringify(roundTelemetry));
-    }
+    // Celebration FX canvas remains mounted cleanly at streak 7
+    await expect(page.getByTestId('celebration-fx-canvas')).toBeAttached();
 
     // Passing resets the fire streak immediately
     await page.waitForTimeout(380);
@@ -656,15 +619,15 @@ test.describe('STAGEBOX E2E Suite', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('2D Stage telemetry across Hub, Curtain, Round, Recap, and Podium on mobile-portrait', async ({
+  test('Full mobile-portrait flow renders Hub, Curtain, Round, Recap, and Podium with zero horizontal overflow', async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile-portrait', 'Mobile 2D stage check');
-    const report: Record<string, unknown> = {};
+    test.skip(testInfo.project.name !== 'mobile-portrait', 'Mobile portrait responsive flow check');
+    const { consoleErrors, pageErrors } = trackErrors(page);
 
     // 1. HUB
-    const hub = await waitForTelemetry(page, 'HUB');
-    report.HUB = hub;
+    await expect(page.getByRole('heading', { name: /STAGEBOX/i })).toBeVisible();
+    await assertNoHorizontalOverflow(page, 'HUB');
 
     // Start short 15s round
     await page.getByRole('button', { name: /Customize Rules/i }).click();
@@ -674,39 +637,32 @@ test.describe('STAGEBOX E2E Suite', () => {
     await clickDialogButton(setupDialog, /Start Match/i);
 
     // 2. CURTAIN
-    const curtain = await waitForTelemetry(page, 'CURTAIN');
-    report.CURTAIN = curtain;
+    await expect(page.getByTestId('privacy-curtain')).toBeVisible();
+    await assertNoHorizontalOverflow(page, 'CURTAIN');
 
     // 3. ROUND
     await startRoundWithCountdown(page);
-    const round = await waitForTelemetry(page, 'ROUND');
-    report.ROUND = round;
+    await expect(page.getByTestId('active-round-overlay')).toBeVisible();
+    await assertNoHorizontalOverflow(page, 'ROUND');
 
     // 4. RECAP (wait for 15s timer expiry)
     await expect(page.getByTestId('round-recap')).toBeVisible({ timeout: 22_000 });
-    const recap = await waitForTelemetry(page, 'RECAP');
-    report.RECAP = recap;
+    await assertNoHorizontalOverflow(page, 'RECAP');
 
     // Finish early to Podium
     await page.getByRole('button', { name: /Finish Early/i }).click();
 
     // 5. PODIUM
     await expect(page.getByTestId('podium-overlay')).toBeVisible();
+    await expect(page.getByTestId('podium-stage')).toBeVisible();
     const skipBtn = page.getByRole('button', { name: /Skip reveal/i });
     if (await skipBtn.isVisible().catch(() => false)) {
       await skipBtn.click();
     }
-    await page.waitForTimeout(300);
-    const podium = await waitForTelemetry(page, 'PODIUM');
-    report.PODIUM = podium;
+    await expect(page.getByTestId('winner-banner')).toBeVisible({ timeout: 8_000 });
+    await assertNoHorizontalOverflow(page, 'PODIUM');
 
-    console.log('MOBILE_TELEMETRY=' + JSON.stringify(report));
-
-    for (const [scene, data] of Object.entries(report)) {
-      const t = data as { renderer: string; scene: string; dpr: number } | undefined;
-      expect(t, `Telemetry missing for ${scene}`).toBeDefined();
-      expect(t!.renderer, `${scene} renderer`).toBe('2d');
-      expect(t!.scene, `${scene} scene label`).toBe(scene);
-    }
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
   });
 });

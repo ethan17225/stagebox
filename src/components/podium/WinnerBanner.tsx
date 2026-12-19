@@ -18,19 +18,19 @@ export function WinnerBanner({
 
   return (
     <motion.div
-      initial={reducedMotion ? false : { opacity: 0, y: -24, scale: 0.9 }}
+      initial={reducedMotion ? false : { opacity: 0, y: -16, scale: 0.94 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-      className="flex flex-col items-center gap-2 text-center"
+      className="flex flex-col items-center gap-1.5 text-center sm:gap-2"
       data-testid="winner-banner"
     >
-      <span className="tactile-pill border-[var(--ink-primary)] bg-[var(--accent-gold)] px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-[var(--ink-primary)] shadow-[0_4px_0_#0B0C12]">
+      <span className="tactile-pill border-[var(--ink-primary)] bg-[var(--accent-gold)] px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-[var(--ink-primary)] shadow-[0_4px_0_#05060B]">
         <Crown size={15} strokeWidth={2.75} aria-hidden="true" />
         {isCoChampions ? 'Co-Champions!' : 'Grand Champion!'}
         <Sparkles size={14} strokeWidth={2.75} aria-hidden="true" />
       </span>
 
-      <h1 className="font-display text-4xl font-extrabold leading-tight tracking-tight text-[var(--stage-cream)] drop-shadow-[0_4px_0_rgba(0,0,0,0.75)] sm:text-6xl">
+      <h1 className="font-display m-0 text-3xl font-extrabold leading-tight tracking-tight text-[var(--stage-cream)] drop-shadow-[0_4px_0_rgba(0,0,0,0.75)] sm:text-5xl [@media(max-height:519px)]:text-2xl">
         {isCoChampions
           ? winners.map((w) => w.name).join(' & ')
           : winners[0].name}
@@ -43,14 +43,14 @@ export function WinnerBanner({
           return (
             <span
               key={w.teamId}
-              className="tactile-pill px-3.5 py-1 text-sm font-extrabold shadow-[0_3px_0_#0B0C12]"
+              className="tactile-pill px-3 py-0.5 text-xs font-extrabold shadow-[0_3px_0_#05060B] sm:px-3.5 sm:py-1 sm:text-sm"
               style={{ backgroundColor: color.hex, color: color.onColor }}
             >
-              {w.name} • {totem.label}
+              {isCoChampions ? `${w.name} • ${totem.label}` : `${totem.label} Mascot`}
             </span>
           );
         })}
-        <span className="font-mono-tabular tactile-pill bg-[var(--stage-cream)] px-3.5 py-1 text-sm font-extrabold text-[var(--ink-primary)] shadow-[0_3px_0_#0B0C12]">
+        <span className="font-mono-tabular tactile-pill bg-[var(--stage-cream)] px-3 py-0.5 text-xs font-extrabold text-[var(--ink-primary)] shadow-[0_3px_0_#05060B] sm:px-3.5 sm:py-1 sm:text-sm">
           {topScore} pts
         </span>
       </div>

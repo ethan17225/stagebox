@@ -21,7 +21,7 @@ vi.mock('@/engine/haptics', () => ({
   },
 }));
 
-vi.mock('@/stage/stageSignals', () => ({
+vi.mock('@/engine/fxSignals', () => ({
   triggerConfettiBurst: vi.fn(),
 }));
 
@@ -39,7 +39,7 @@ vi.mock('motion/react', () => ({
 
 import { audioEngine } from '@/engine/audioEngine';
 import { haptics } from '@/engine/haptics';
-import { triggerConfettiBurst } from '@/stage/stageSignals';
+import { triggerConfettiBurst } from '@/engine/fxSignals';
 
 const THREE_TEAMS: TeamStanding[] = [
   {
