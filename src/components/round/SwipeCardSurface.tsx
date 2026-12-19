@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { motion } from 'motion/react';
 import { Check, SkipForward } from 'lucide-react';
-import { cardGestureRef } from '@/three/stageSignals';
+import { cardGestureRef } from '@/stage/stageSignals';
 import type { Difficulty, GameMode, WordEntry } from '@/types/game';
 import { FireStreakBadge } from './FireStreakBadge';
 import { getFireStreakSpec } from './fireStreakConfig';
@@ -74,7 +74,39 @@ export function SwipeCardSurface({
   onPassBlocked,
 }: SwipeCardSurfaceProps) {
   const [dragVisual, setDragVisual] = useState({ x: 0, progress: 0, active: false });
+  const [flingGhost, setFlingGhost] = useState<{
+    dir: 'CORRECT' | 'PASS';
+    seq: number;
+  } | null>(null);
   const dragResetTimerRef = useRef<number | null>(null);
+  const lastDecisionSeqRef = useRef(cardGestureRef.decisionSeq);
+
+  useEffect(() => {
+    let rafId = 0;
+    let clearTimer: number | null = null;
+    const pollDecision = () => {
+      if (cardGestureRef.decisionSeq !== lastDecisionSeqRef.current) {
+        lastDecisionSeqRef.current = cardGestureRef.decisionSeq;
+        if (
+          !reducedMotion &&
+          (cardGestureRef.decision === 'CORRECT' || cardGestureRef.decision === 'PASS')
+        ) {
+          const seq = cardGestureRef.decisionSeq;
+          setFlingGhost({ dir: cardGestureRef.decision, seq });
+          if (clearTimer !== null) window.clearTimeout(clearTimer);
+          clearTimer = window.setTimeout(() => {
+            setFlingGhost((prev) => (prev?.seq === seq ? null : prev));
+          }, 280);
+        }
+      }
+      rafId = window.requestAnimationFrame(pollDecision);
+    };
+    rafId = window.requestAnimationFrame(pollDecision);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+    };
+  }, [reducedMotion]);
 
   const resetGestureRef = useCallback(() => {
     cardGestureRef.dragX = 0;
@@ -251,6 +283,57 @@ export function SwipeCardSurface({
                 }}
               />
             ))}
+          </div>
+        )}
+
+        {/* Layered 2D physical card-deck stack peeking behind the active card */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[var(--radius-card)] border-[2.5px] border-[var(--ink-primary)] bg-[var(--stage-cream-warm)] opacity-90"
+          style={{
+            transform: 'translate3d(-7px, 12px, 0) rotate(-2.4deg)',
+            boxShadow: '0 6px 0 rgba(27, 26, 36, 0.22)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[var(--radius-card)] border-[2.5px] border-[var(--ink-primary)] bg-[#FFFFFF]/92"
+          style={{
+            transform: 'translate3d(6px, 7px, 0) rotate(1.7deg)',
+            boxShadow: '0 5px 0 rgba(27, 26, 36, 0.24)',
+          }}
+        />
+
+        {/* Decorative directional fling ghost (no test IDs to avoid strict-mode duplicates) */}
+        {flingGhost && (
+          <div
+            key={`fling-${flingGhost.seq}`}
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-[var(--radius-card)] border-[3px] border-[var(--ink-primary)] bg-[var(--surface-card)] shadow-[0_8px_0_var(--ink-shadow)] ${
+              flingGhost.dir === 'CORRECT'
+                ? 'stagebox-card-fling-right'
+                : 'stagebox-card-fling-left'
+            }`}
+          >
+            <span
+              className={`font-display inline-flex items-center gap-2 rounded-full border-[3px] border-[var(--ink-primary)] px-6 py-2 text-2xl font-extrabold uppercase tracking-wider shadow-[0_4px_0_var(--ink-shadow)] ${
+                flingGhost.dir === 'CORRECT'
+                  ? 'bg-[var(--action-correct)] text-white'
+                  : 'bg-[var(--action-pass)] text-[var(--ink-primary)]'
+              }`}
+            >
+              {flingGhost.dir === 'CORRECT' ? (
+                <>
+                  <Check size={28} strokeWidth={3.5} />
+                  GOT IT!
+                </>
+              ) : (
+                <>
+                  <SkipForward size={26} strokeWidth={3} />
+                  PASS
+                </>
+              )}
+            </span>
           </div>
         )}
 

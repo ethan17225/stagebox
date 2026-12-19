@@ -22,8 +22,8 @@ import { useGameStore } from '@/store/useGameStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useTeamStore } from '@/store/useTeamStore';
 import { useToastStore } from '@/store/useToastStore';
-import { StageCanvas } from '@/three/StageCanvas';
-import { triggerCardDecision, triggerRoundBurst } from '@/three/stageSignals';
+import { Stage2D } from '@/stage/Stage2D';
+import { triggerCardDecision, triggerRoundBurst } from '@/stage/stageSignals';
 import type { GameMode } from '@/types/game';
 
 const PHASE_TITLES: Record<string, string> = {
@@ -221,7 +221,7 @@ export function App() {
     if (!ts || ts === lastAlphaBonusRef.current) return;
     lastAlphaBonusRef.current = ts;
     audioEngine.playAlphaComplete();
-    triggerRoundBurst('ALPHA');
+    triggerRoundBurst('ALPHA', activeRound?.currentStreak ?? 0, rules.alphaCompleteBonusPoints);
     haptics.victory();
     pushToast({
       message: `ALPHABET COMPLETE! +${rules.alphaCompleteBonusPoints} Bonus!`,
@@ -282,7 +282,7 @@ export function App() {
     const streak = res.event?.streakAtTime ?? 1;
     audioEngine.playCorrect(streak);
     triggerCardDecision('CORRECT');
-    triggerRoundBurst('CORRECT');
+    triggerRoundBurst('CORRECT', streak, res.event?.awardedPoints ?? 1);
     haptics.streakHit(streak);
     if (res.event) {
       announce(`Correct: ${res.event.wordText}. Streak ${streak}.`);
@@ -444,8 +444,8 @@ export function App() {
 
   return (
     <div className="relative min-h-[100dvh] w-full overflow-hidden">
-      {/* Persistent Single 3D Studio Stage Canvas */}
-      <StageCanvas
+      {/* Persistent 2D Cartoon Arcade Stage */}
+      <Stage2D
         phase={phase}
         teams={activeTeams}
         activeTeamId={currentTeam?.id ?? null}

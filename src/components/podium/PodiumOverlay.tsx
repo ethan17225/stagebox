@@ -4,7 +4,7 @@ import { FastForward, Home, RotateCcw } from 'lucide-react';
 import { TactileButton } from '@/components/ui';
 import { audioEngine } from '@/engine/audioEngine';
 import { haptics } from '@/engine/haptics';
-import { triggerConfettiBurst } from '@/three/stageSignals';
+import { triggerConfettiBurst } from '@/stage/stageSignals';
 import { MatchStatsCard } from './MatchStatsCard';
 import { WinnerBanner } from './WinnerBanner';
 import { TEAM_COLORS, type RoundSummary, type TeamStanding } from '@/types/game';
@@ -258,7 +258,7 @@ export function PodiumOverlay({
         </div>
       </div>
 
-      {/* Clear middle window showcasing the 3D podium & totems */}
+      {/* Clear middle window showcasing the 2D podium & mascots */}
       <div className="pointer-events-none flex-1" aria-hidden="true" />
 
       {/* Bottom Stats & Actions */}

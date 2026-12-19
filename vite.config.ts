@@ -25,8 +25,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          'vendor-3d': ['three', '@react-three/fiber', '@react-three/drei'],
-          'vendor-motion': ['motion', 'framer-motion'],
+          'vendor-motion': ['motion'],
         },
       },
     },

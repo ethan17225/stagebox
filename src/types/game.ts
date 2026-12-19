@@ -356,13 +356,11 @@ export const MODE_META: Record<
 };
 
 export interface StageTelemetry {
-  calls: number;
-  triangles: number;
-  geometries: number;
-  textures: number;
-  dpr: number;
+  renderer: '2d';
   scene: string;
-  teamCount?: number;
+  teamCount: number;
+  activeParticles: number;
+  dpr: number;
 }
 
 declare global {

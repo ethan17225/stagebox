@@ -122,14 +122,14 @@ export function PlayHub({
           </div>
         </div>
 
-        {/* Open transparent window for the live rotating 3D Team Totem turntable */}
+        {/* Open transparent window for the interactive 2D mascot stage */}
         <div
           aria-hidden="true"
           className="order-1 flex min-h-[34dvh] flex-1 items-end justify-center pb-2 lg:order-2 lg:min-h-0 lg:items-end lg:justify-center lg:pb-7"
         >
           <div className="hidden items-center gap-2 rounded-full border-2 border-[var(--ink-primary)] bg-white/90 px-4 py-1.5 text-xs font-extrabold tracking-wide text-[var(--ink-primary)] shadow-[0_3px_0_var(--ink-shadow)] lg:inline-flex">
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--action-correct)]" />
-            Live 3D Stage · {teamCount} {teamCount === 1 ? 'Team' : 'Teams'}
+            Live 2D Stage · {teamCount} {teamCount === 1 ? 'Team' : 'Teams'} · Tap mascots!
           </div>
         </div>
       </main>

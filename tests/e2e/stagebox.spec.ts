@@ -11,7 +11,15 @@ async function startRoundWithCountdown(page: Page) {
 async function waitForTelemetry(page: Page, expectedScene?: string) {
   await page.waitForFunction(
     (scene) => {
-      const fn = (window as unknown as { __STAGEBOX_TELEMETRY__?: () => { scene: string; calls: number; triangles: number; dpr: number } }).__STAGEBOX_TELEMETRY__;
+      const fn = (window as unknown as {
+        __STAGEBOX_TELEMETRY__?: () => {
+          renderer: '2d';
+          scene: string;
+          teamCount: number;
+          activeParticles: number;
+          dpr: number;
+        };
+      }).__STAGEBOX_TELEMETRY__;
       if (!fn) return false;
       const t = fn();
       return scene ? t.scene === scene : true;
@@ -19,7 +27,7 @@ async function waitForTelemetry(page: Page, expectedScene?: string) {
     expectedScene,
     { timeout: 10_000 }
   );
-  // Wait a couple of animation frames so renderer counts reflect the latest scene draw
+  // Wait a couple of animation frames so telemetry reflects the latest scene draw
   await page.evaluate(
     () =>
       new Promise<void>((resolve) =>
@@ -27,7 +35,15 @@ async function waitForTelemetry(page: Page, expectedScene?: string) {
       )
   );
   return page.evaluate(() =>
-    (window as unknown as { __STAGEBOX_TELEMETRY__?: () => { calls: number; triangles: number; geometries: number; textures: number; dpr: number; scene: string; teamCount?: number } }).__STAGEBOX_TELEMETRY__?.()
+    (window as unknown as {
+      __STAGEBOX_TELEMETRY__?: () => {
+        renderer: '2d';
+        scene: string;
+        teamCount: number;
+        activeParticles: number;
+        dpr: number;
+      };
+    }).__STAGEBOX_TELEMETRY__?.()
   );
 }
 
@@ -115,13 +131,15 @@ test.describe('STAGEBOX E2E Suite', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('Adding teams on Hub updates 3D turntable teamCount even after returning from a match', async ({
+  test('Adding teams on Hub updates 2D stage teamCount even after returning from a match', async ({
     page,
   }) => {
     const { consoleErrors, pageErrors } = trackErrors(page);
 
     const initialTelemetry = await waitForTelemetry(page, 'HUB');
+    expect(initialTelemetry?.renderer).toBe('2d');
     expect(initialTelemetry?.teamCount).toBe(2);
+    await expect(page.getByTestId('hub-mascot')).toHaveCount(2);
 
     // Quick Play -> Back to Hub so matchTeams is populated in useGameStore
     await page.getByRole('button', { name: /Quick Play/i }).click();
@@ -129,14 +147,18 @@ test.describe('STAGEBOX E2E Suite', () => {
     await page.getByRole('button', { name: /Hub|Back/i }).click();
     await expect(page.getByRole('heading', { name: /STAGEBOX/i })).toBeVisible();
 
-    // Add 2 more teams directly from the Hub strip -> turntable must jump from 2 to 4
+    // Add 2 more teams directly from the Hub strip -> mascot parade must jump from 2 to 4
     await page.getByRole('button', { name: 'Add another team' }).click();
     await page.getByRole('button', { name: 'Add another team' }).click();
     await expect(page.getByText('4/8', { exact: true })).toBeVisible();
 
     const updatedTelemetry = await waitForTelemetry(page, 'HUB');
+    expect(updatedTelemetry?.renderer).toBe('2d');
     expect(updatedTelemetry?.teamCount).toBe(4);
-    expect(updatedTelemetry!.calls).toBeGreaterThan(initialTelemetry!.calls);
+    await expect(page.getByTestId('hub-mascot')).toHaveCount(4);
+
+    // Tapping a mascot triggers cheer boing & spark FX with zero errors
+    await page.getByTestId('hub-mascot').first().click();
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -180,7 +202,7 @@ test.describe('STAGEBOX E2E Suite', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('Escalating fire streak grows bigger and brighter across streak tiers and stays within WebGL caps', async ({
+  test('Escalating fire streak grows bigger and brighter across streak tiers on 2D stage', async ({
     page,
   }, testInfo) => {
     const { consoleErrors, pageErrors } = trackErrors(page);
@@ -242,10 +264,10 @@ test.describe('STAGEBOX E2E Suite', () => {
     expect(box7!.width).toBeGreaterThan(box2!.width);
     expect(box7!.height).toBeGreaterThan(box2!.height);
 
-    // Verify WebGL caps remain intact even at streak 7
+    // Verify 2D stage telemetry remains intact even at streak 7
     const roundTelemetry = await waitForTelemetry(page, 'ROUND');
-    expect(roundTelemetry?.calls).toBeLessThanOrEqual(35);
-    expect(roundTelemetry?.triangles).toBeLessThanOrEqual(25000);
+    expect(roundTelemetry?.renderer).toBe('2d');
+    expect(roundTelemetry?.scene).toBe('ROUND');
     if (testInfo.project.name === 'mobile-portrait') {
       console.log('STREAK7_MOBILE_TELEMETRY=' + JSON.stringify(roundTelemetry));
     }
@@ -634,10 +656,10 @@ test.describe('STAGEBOX E2E Suite', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('WebGL Telemetry check across Hub, Curtain, Round, Recap, and Podium on mobile-portrait', async ({
+  test('2D Stage telemetry across Hub, Curtain, Round, Recap, and Podium on mobile-portrait', async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile-portrait', 'Mobile WebGL budget check');
+    test.skip(testInfo.project.name !== 'mobile-portrait', 'Mobile 2D stage check');
     const report: Record<string, unknown> = {};
 
     // 1. HUB
@@ -665,7 +687,7 @@ test.describe('STAGEBOX E2E Suite', () => {
     const recap = await waitForTelemetry(page, 'RECAP');
     report.RECAP = recap;
 
-    // Finish early to Podium (via Pause? No, RoundRecap has Finish Early button!)
+    // Finish early to Podium
     await page.getByRole('button', { name: /Finish Early/i }).click();
 
     // 5. PODIUM
@@ -681,10 +703,10 @@ test.describe('STAGEBOX E2E Suite', () => {
     console.log('MOBILE_TELEMETRY=' + JSON.stringify(report));
 
     for (const [scene, data] of Object.entries(report)) {
-      const t = data as { calls: number; triangles: number; dpr: number } | undefined;
+      const t = data as { renderer: string; scene: string; dpr: number } | undefined;
       expect(t, `Telemetry missing for ${scene}`).toBeDefined();
-      expect(t!.calls, `${scene} draw calls`).toBeLessThanOrEqual(35);
-      expect(t!.triangles, `${scene} triangles`).toBeLessThanOrEqual(25000);
+      expect(t!.renderer, `${scene} renderer`).toBe('2d');
+      expect(t!.scene, `${scene} scene label`).toBe(scene);
     }
   });
 });

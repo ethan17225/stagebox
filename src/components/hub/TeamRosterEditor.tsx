@@ -178,7 +178,7 @@ export function TeamRosterEditor({
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
         title="Team Studio"
-        subtitle="Changes sync live with the 3D totem turntable behind this sheet."
+        subtitle="Changes sync live with your team mascots on stage."
         wide
         footer={
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -413,14 +413,14 @@ export function TeamRosterEditor({
                 </div>
               </div>
 
-              {/* 3D Totem picker */}
+              {/* Team Mascot picker */}
               <div>
                 <div className="mb-2 text-xs font-extrabold tracking-wide text-[var(--ink-muted)] uppercase">
-                  3D Stage Totem
+                  Team Mascot
                 </div>
                 <div
                   role="group"
-                  aria-label="Choose 3D team totem"
+                  aria-label="Choose team mascot"
                   className="grid grid-cols-2 gap-2 sm:grid-cols-4"
                 >
                   {TOTEM_LIST.map((totemId) => {

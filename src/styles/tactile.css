@@ -304,7 +304,14 @@ dialog.stagebox-dialog::backdrop {
 :root[data-reduced-motion="reduce"] .fire-card-aura,
 :root[data-reduced-motion="reduce"] .fire-shockwave-ring,
 :root[data-reduced-motion="reduce"] .fire-rim-animated,
-:root[data-reduced-motion="reduce"] .countdown-ripple {
+:root[data-reduced-motion="reduce"] .countdown-ripple,
+:root[data-reduced-motion="reduce"] .stagebox-sunburst-spin,
+:root[data-reduced-motion="reduce"] .stagebox-mascot-bob,
+:root[data-reduced-motion="reduce"] .stagebox-mascot-boing,
+:root[data-reduced-motion="reduce"] .stagebox-spotlight-sway-left,
+:root[data-reduced-motion="reduce"] .stagebox-spotlight-sway-right,
+:root[data-reduced-motion="reduce"] .stagebox-card-fling-right,
+:root[data-reduced-motion="reduce"] .stagebox-card-fling-left {
   animation: none !important;
 }
 
@@ -471,10 +478,137 @@ dialog.stagebox-dialog::backdrop {
   }
 }
 
-/* Subtle halftone studio dots texture for Play Hub backdrop fallback */
+/* Subtle halftone studio dots texture for Play Hub backdrop */
 .studio-dots {
   background-image: radial-gradient(rgba(27, 26, 36, 0.07) 1.25px, transparent 1.25px);
   background-size: 20px 20px;
+}
+
+/* 2D Cartoon Arcade Stage Keyframes (compositor-only, WCAG & reduced-motion safe) */
+.stagebox-sunburst-spin {
+  will-change: transform;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stagebox-sunburst-spin 42s linear infinite;
+  }
+}
+
+@keyframes stagebox-sunburst-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.stagebox-mascot-bob {
+  will-change: transform;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stagebox-mascot-bob 2.2s ease-in-out infinite;
+  }
+}
+
+@keyframes stagebox-mascot-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) scaleY(1.03);
+  }
+}
+
+.stagebox-mascot-boing {
+  will-change: transform;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stagebox-mascot-boing 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes stagebox-mascot-boing {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.12, 0.86);
+  }
+  32% {
+    transform: translate3d(0, -28px, 0) scale(0.92, 1.12);
+  }
+  62% {
+    transform: translate3d(0, -4px, 0) scale(1.06, 0.94);
+  }
+  82% {
+    transform: translate3d(0, -9px, 0) scale(0.98, 1.03);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+}
+
+.stagebox-spotlight-sway-left {
+  will-change: transform;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stagebox-spotlight-sway-left 4.5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes stagebox-spotlight-sway-left {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}
+
+.stagebox-spotlight-sway-right {
+  will-change: transform;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stagebox-spotlight-sway-right 5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes stagebox-spotlight-sway-right {
+  from {
+    transform: rotate(11deg);
+  }
+  to {
+    transform: rotate(-12deg);
+  }
+}
+
+.stagebox-card-fling-right {
+  will-change: transform, opacity;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stagebox-card-fling-right 260ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+  }
+}
+
+@keyframes stagebox-card-fling-right {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(125%, -34px, 0) rotate(14deg) scale(0.92);
+  }
+}
+
+.stagebox-card-fling-left {
+  will-change: transform, opacity;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stagebox-card-fling-left 260ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+  }
+}
+
+@keyframes stagebox-card-fling-left {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-125%, -20px, 0) rotate(-14deg) scale(0.92);
+  }
 }
 
 /* Scrollbar polish inside sheets */

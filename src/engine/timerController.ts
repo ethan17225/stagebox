@@ -1,4 +1,4 @@
-import { stageTimerRef } from '@/three/stageSignals';
+import { stageTimerRef } from '@/stage/stageSignals';
 
 export interface TimerVisualState {
   progress: number;

@@ -16,15 +16,12 @@
     "@fontsource/bricolage-grotesque": "^5.2.5",
     "@fontsource/jetbrains-mono": "^5.2.5",
     "@fontsource/plus-jakarta-sans": "^5.2.5",
-    "@react-three/drei": "^10.0.0",
-    "@react-three/fiber": "^9.0.0",
     "@use-gesture/react": "^10.3.1",
     "dexie": "^4.0.11",
     "lucide-react": "^0.475.0",
     "motion": "^12.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "three": "^0.172.0",
     "zustand": "^5.0.3"
   },
   "devDependencies": {
@@ -32,7 +29,6 @@
     "@tailwindcss/vite": "^4.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@types/three": "^0.172.0",
     "@vitejs/plugin-react": "^4.3.4",
     "fake-indexeddb": "^6.0.0",
     "jsdom": "^26.0.0",

@@ -1,13 +1,5 @@
 import { defineConfig } from '@playwright/test';
 
-const CHROMIUM_WEBGL_ARGS = [
-  '--use-gl=angle',
-  '--use-angle=swiftshader',
-  '--enable-unsafe-swiftshader',
-  '--ignore-gpu-blocklist',
-  '--no-sandbox',
-];
-
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 60_000,
@@ -22,7 +14,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
     launchOptions: {
-      args: CHROMIUM_WEBGL_ARGS,
+      args: ['--no-sandbox'],
     },
   },
   projects: [

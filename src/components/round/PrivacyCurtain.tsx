@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Home, Languages, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { audioEngine } from '@/engine/audioEngine';
 import { haptics } from '@/engine/haptics';
-import { curtainHoldProgressRef } from '@/three/stageSignals';
+import { curtainHoldProgressRef } from '@/stage/stageSignals';
 import {
   MODE_META,
   TEAM_COLORS,
@@ -148,7 +148,7 @@ export function PrivacyCurtain({
     timersRef.current = [t2, t1, tGo];
   }, [clearTimers]);
 
-  // Clean up timers & reset 3D curtain signal on unmount
+  // Clean up timers & reset 2D curtain signal on unmount
   useEffect(() => {
     return () => {
       clearTimers();
